@@ -1,0 +1,22 @@
+# 构建产物
+build/
+bin/
+out/
+*.exe
+*.dll
+*.lib
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.exp
+*.iobj
+*.ipdb
+
+# 本机 IDE 配置（路径每个人不一样，不要提交）
+.vscode/
+.vs/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
