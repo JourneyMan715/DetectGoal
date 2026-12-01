@@ -15,7 +15,7 @@ int main(){
         imshow("Reference",Img01);
         waitKey(1000);
     }   
-    string PathOfVideo01 = "D:/Codes/Cpp_Codes/Project1_GoalDetect/case_test/video/001.mp4";
+    string PathOfVideo01 = "D:/Codes/Cpp_Codes/Project1_GoalDetect/case_test/video/002_cars.mp4";
     VideoCapture capVideo001(PathOfVideo01);
     if(!capVideo001.isOpened()){
         cout<<"Failed in "<<PathOfVideo01<<endl;
@@ -33,7 +33,7 @@ int main(){
     
     Mat frame;
     int frameIndex = 0;
-    
+    int t=0,s;
     while(true){
         if(!capVideo001.read(frame)||frame.empty()){
             cout<<"Video Ends."<<endl;
@@ -41,7 +41,11 @@ int main(){
         }
         capVideo001.read(frame);
         namedWindow("frame",WINDOW_NORMAL);
-        resizeWindow("frame",850,760);
+        resizeWindow("frame",850.0*1.414,850.0);
+        if(t==0){
+            cin>>s;
+            t++;
+        }
         imshow("frame",frame);
         int key=waitKey(30);
         if(key==27)break;
