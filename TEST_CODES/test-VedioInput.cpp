@@ -43,7 +43,7 @@ int main(){
         namedWindow("frame",WINDOW_NORMAL);
         resizeWindow("frame",850,760);
         imshow("frame",frame);
-        int key=waitKey(300);
+        int key=waitKey(30);
         if(key==27)break;
     }
     capVideo001.release();
