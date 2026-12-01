@@ -61,3 +61,38 @@ cl /nologo /std:c++17 /EHsc /MD /Zi /utf-8 ^
 
 
 # START
+## GOAL
+给定行人/车流的视频/图片，以及一张特定目标的参考图，能够框选目标并跟踪。  
+算法快。
+improved:
+  1.Karman滤波算法，让框更加平稳
+  2.Rubostness
+## 一、算法选择
+Accomanded algorithms:  
+ 1.Template matching模板匹配  
+ 2.SIFT,RANSAC  
+ 3.颜色直方图+区域搜索  
+ 4.HOG特征+sliding window  
+
+  people_detect algorithm:  
+     1.HOG+SVM
+## 二、对单个图片/帧进行框选
+## 三、视频帧循环框选
+## 四、加上Karman滤波，让框平滑过渡
+
+```bat
+   三，四步，放进ticker/timer/thread里处理
+ 
+```
+## 五、Qt可视化界面
+  BOTTONS  
+  打开视频  
+  打开图片  
+  显示区域  
+  开始/暂停  
+  状态栏（FPS，ms）  
+
+
+
+
+  
