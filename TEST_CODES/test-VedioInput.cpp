@@ -40,6 +40,8 @@ int main(){
             break;
         }
         capVideo001.read(frame);
+        namedWindow("frame",WINDOW_NORMAL);
+        resizeWindow("frame",850,760);
         imshow("frame",frame);
         int key=waitKey(300);
         if(key==27)break;
