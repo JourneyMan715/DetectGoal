@@ -3,8 +3,8 @@
 #include<windows.h>
 #include "l.hpp"
 using namespace cv;
-using namespace std;
-/*int main()
+using namespace std;/*
+int main()
 {
     cout << "OpenCV version : " << CV_VERSION << endl;
     cout << "build info     : " << getBuildInformation().substr(0, 0) << "(ok)" << endl;
@@ -43,7 +43,7 @@ void FindROI(int, void*);
 void Check_Skew(int, void*);
 
 int main(int argc, char** argv) {
-	src = imread("case_test/jpg/04.jpg");
+	src = imread("D://Codes//Cpp_Codes//Project1_GoalDetect//case_test//jpg//04.jpg");
 	if (src.empty()) {
 		printf("could not load image...\n");
 		return -1;
