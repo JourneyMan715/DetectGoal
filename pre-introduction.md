@@ -51,7 +51,7 @@
 
 
 ### HOG+sliding window
-**<font color="skyblue">detail</font>** HDG就是方向梯度直方图，先划分图像到格子，再对格子做梯度方向分布统计，并拼成特征向量。然后sliding window取特征交给SVM分类器判断。SVM使用正样本+负样本训练
+**<font color="skyblue">detail</font>** HOG就是方向梯度直方图，先划分图像到格子，再对格子做梯度方向分布统计，并拼成特征向量。然后sliding window取特征交给SVM分类器判断。SVM使用正样本+负样本训练
 |advantages|disadvantages|
 |----|--|
 |多用于行人检测|需训练SVM|
