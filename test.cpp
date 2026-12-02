@@ -43,7 +43,7 @@ void FindROI(int, void*);
 void Check_Skew(int, void*);
 
 int main(int argc, char** argv) {
-	src = imread("case_test/4.jpg");
+	src = imread("case_test/jpg/04.jpg");
 	if (src.empty()) {
 		printf("could not load image...\n");
 		return -1;
