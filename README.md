@@ -1,98 +1,85 @@
-# 环境配置
+# This is a introduction to our selections and project
+## 0.Introduction to the project
+配置：VSCode/VS2026 MSVC编译的OpenCV库  
 
- 双击 `.sln`，或者「文件 → 打开 → 项目/解决方案」。
-
-## 目录结构
-
-```
-Project1_GoalDetect\
-├── main.cpp              源码
-├── Lib\
-│   └── l.hpp             头文件（已经在 include 路径里，直接 #include "l.hpp" 即可）
-├── GoalDetect.sln        Visual Studio 解决方案
-├── GoalDetect.vcxproj    VS 工程（已配好 OpenCV）
-├── main.exe              VS Code 流程产物（可删，不提交）
-├── build\                VS Code 流程的中间文件，随时可删
-│   ├── main.obj
-│   ├── main.pdb
-│   ├── vc140.pdb
-│   └── main.ilk
-├── bin\                  VS 流程的产物
-│  └── x64\Debug\GoalDetect.exe
-├
-├——test.cpp
-└── .vscode\              本机 IDE 配置（不提交）
-```
-
-`build\` 和 `bin\` 里的东西全都可以删：删了只是下次重新编译 + 丢失调试符号，程序照跑。
-
-## 命令行编译
-
-`cl.exe` 必须先进入 vcvars 环境，否则找不到标准库头文件：
-
-```bat
-call "D:\Codes\VS2026\VC\Auxiliary\Build\vcvars64.bat"
-cd /d D:\Codes\Cpp_Codes\Project1_GoalDetect
-cl /nologo /std:c++17 /EHsc /MD /Zi /utf-8 ^
-   /I "D:\opencv\build\include" ^
-   /I "Lib" ^
-   main.cpp ^
-   /Fe:main.exe ^
-   /link /LIBPATH:"D:\opencv\build\x64\vc16\lib" opencv_world4140.lib
-```
-
-或者直接打开 **「x64 Native Tools Command Prompt for VS 2026」**，环境已经配好。
-**
-## 注意
-
-- 链接的是 **Release** 版 `opencv_world4140.lib`，对应 `/MD`。若切到 Debug 库（`opencv_world4140d.lib`），必须同时改用 `/MDd`，否则报 `LNK2038 / _ITERATOR_DEBUG_LEVEL` 不匹配
-- 读视频文件（`VideoCapture("xx.mp4")`）还需要 `opencv_videoio_ffmpeg4140_64.dll`，它在 `D:\opencv\build\x64\vc16\bin` 里，PATH 通了就能用，不用拷
-- 源码里 `#include <windows.h>` 建议改成：
-
-  ```cpp
-  #define NOMINMAX
-  #include <windows.h>
-  ```
-
-  否则 MSVC 的 `min` / `max` 宏会破坏 `std::min`、`std::max`、`std::numeric_limits<...>::max()`
-- 想关掉 OpenCV 的 INFO 日志：环境变量 `OPENCV_LOG_LEVEL=ERROR`（已全局设置）
-
-
-
-
-# START
-## GOAL
-给定行人/车流的视频/图片，以及一张特定目标的参考图，能够框选目标并跟踪。  
-算法快。
-improved:
-  1.Karman滤波算法，让框更加平稳
-  2.Rubostness
-## 一、算法选择
-Accomanded algorithms:  
- 1.Template matching模板匹配  
- 2.SIFT,RANSAC  
- 3.颜色直方图+区域搜索  
- 4.HOG特征+sliding window  
-
-  people_detect algorithm:  
-     1.HOG+SVM
-## 二、对单个图片/帧进行框选
-## 三、视频帧循环框选
-## 四、加上Karman滤波，让框平滑过渡
-
-```bat
-   三，四步，放进ticker/timer/thread里处理
+**前期探索阶段:**
+ >1. opencv的图片/视频读取  
+ >> imread()，imshow()等等
+ >2. opencv的基础操作  
+ >3. 图像处理基础(像素与颜色通道，视频基础)
+ >> 像素，彩色图，灰度图，分辨率，RGB编码
+ >4. 数学基础（统计学）
+ >>协方差，均值，方差，归一化，卡尔曼滤波算法
+ >5. 内存操作
+ >6. 视频基础
+ >> 帧，FPS，时间连续性等
  
-```
-## 五、Qt可视化界面
-  BOTTONS  
-  打开视频  
-  打开图片  
-  显示区域  
-  开始/暂停  
-  状态栏（FPS，ms）  
+## 1. Introductions of detecting algorithms
+### NCC template matching
+> 建议方案
 
-
-
-
+  **<font color="skyblue">detail</font>**  灰度转换，把参考图当成印章，从左上到右下遍历该帧/图片(ROI，region of interest)，看该状态印下去的相似度。相似度最高即为目标位置。  
   
+  | advantages | disadvantages |  
+  |-----|-----|
+  |数学上很简单，便于实现  |精度不高|
+  |结果较为直观，比较好调试|尺度敏感|
+  |CSDN上有较多的基础案例参考|旋转敏感|
+  ||形变敏感|
+
+### 颜色直方图
+>备选方案  
+
+ **<font color="skyblue">detail</font>** 用颜色分布与比例在帧/图片里搜寻，（利用RGB分类），滑动窗口比较，可以使用：巴氏距离/直方图交集等算法计算相似度。
+ | advantages | disadvantages |  
+  |-----|-----|
+  |形变与遮挡不会产生较大影响|精度低|
+  |计算更快|背景同色或者颜色单一时精度难保证| 
+  |较易实现|颜色空间信息丢失，只知道比例|
+
+  ### SIFT+RANSAC
+  >较难，不建议挑战
+
+ **<font color="skyblue">detail</font>** 找关键点。对每一个关键点生成一个具有128维向量的描述子来描述周围梯度方向分布。通过匹配参考图与帧里关键点的描述子相似度，找到对应点对；RANSAC剔除错误匹配。
+ > 具体实现：  
+>1.生成高斯金字塔（在不同尺度下的模糊图）  
+> 2.差分，得到DoG，寻找尺度空间极值点  
+> 3.定位关键点  
+> 4.分配主方向  
+> 5.关键点周围统计梯度方向直方图并生成描述子  
+> 6.对两描述子做最邻近匹配  
+> 7.RANSAC随机抽样拟合变换矩阵
+
+ | advantages | disadvantages |  
+  |-----|-----|
+  |尺度，旋转，形变，遮挡具有鲁棒性|计算量大，不易优化，速度慢|
+  ||难以实现，难以手写代码|
+
+
+### HOG+sliding window
+>较难，需较多训练样本
+
+**<font color="skyblue">detail</font>** HOG就是方向梯度直方图，先划分图像到格子，再对格子做梯度方向分布统计，并拼成特征向量。然后sliding window取特征交给SVM分类器判断。SVM使用正样本+负样本训练
+|advantages|disadvantages|
+|----|--|
+|多用于行人检测|需训练SVM|
+|光照，形变鲁棒性|只是检测流量，而不是特定目标追踪|
+|比SIFT快|代码量偏大|
+
+
+## 2.Our Selections
+
+
+## 3.STEPS
+   >1. IDE环境配置，安装OpenCV  
+   >2. 选择算法，确定方案，预留拓展接口  
+   >3. 实现openCV基础操作  
+   >>全员必会。本周实现·第零周W11
+   >4. 单帧匹配——在一张图片上匹配成功
+   >5. 接入视频循环 
+   >>前一周半W12,W13实现4和5
+   >6. 加入卡尔曼滤波，让框平滑过渡  
+   >>第二，第三周W13,W14实现6
+   >7. Qt实现可视化 
+   >>第四周W15实现
+   >8. 调试  
