@@ -1,8 +1,22 @@
 # This is a introduction to our selections and project
+## 0.Introduction to the project
+配置：VSCode/VS2026 MSVC编译的OpenCV库  
 
+**前期探索阶段:**
+ >1. opencv的图片/视频读取  
+ >> imread()，imshow()等等
+ >2. opencv的基础操作  
+ >3. 图像处理基础(像素与颜色通道，视频基础)
+ >> 像素，彩色图，灰度图，分辨率，RGB编码
+ >4. 数学基础（统计学）
+ >>协方差，均值，方差，归一化
+ >5. 内存操作
+ >6. 视频基础
+ >> 帧，FPS，时间连续性
+ 
 ## 1. Introductions of detecting algorithms
 ### NCC template matching
-  **<font color="skyblue">detail</font>**  把参考图当成印章，从左上到右下遍历该帧/图片，看该状态印下去的相似度。相似度最高即为目标位置。  
+  **<font color="skyblue">detail</font>**  灰度转换，把参考图当成印章，从左上到右下遍历该帧/图片(ROI，region of interest)，看该状态印下去的相似度。相似度最高即为目标位置。  
   
   | advantages | disadvantages |  
   |-----|-----|
@@ -45,6 +59,7 @@
 |比SIFT快|代码量偏大|
 
 
-## 2.Our 
+## 2.Our Selections
+
 
 
