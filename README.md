@@ -3,6 +3,7 @@
 配置：VSCode/VS2026 MSVC编译的OpenCV库  
 
 **前期探索阶段:**
+>[!NOTE]
  >1. opencv的图片/视频读取  
  >> imread()，imshow()等等
  >2. opencv的基础操作  
