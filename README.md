@@ -18,7 +18,7 @@
 ### NCC template matching
 > 建议方案
 
-  **<font color="skyblue">detail</font>**  灰度转换，把参考图当成印章，从左上到右下遍历该帧/图片(ROI，region of interest)，看该状态印下去的相似度。相似度最高即为目标位置。  
+  $\color{skyblue}{\text{detail}}$  灰度转换，把参考图当成印章，从左上到右下遍历该帧/图片(ROI，region of interest)，看该状态印下去的相似度。相似度最高即为目标位置。  
   
   | advantages | disadvantages |  
   |-----|-----|
@@ -30,7 +30,7 @@
 ### 颜色直方图
 >备选方案  
 
- **<font color="skyblue">detail</font>** 用颜色分布与比例在帧/图片里搜寻，（利用RGB分类），滑动窗口比较，可以使用：巴氏距离/直方图交集等算法计算相似度。
+ $\color{skyblue}{\text{detail}}$ 用颜色分布与比例在帧/图片里搜寻，（利用RGB分类），滑动窗口比较，可以使用：巴氏距离/直方图交集等算法计算相似度。
  | advantages | disadvantages |  
   |-----|-----|
   |形变与遮挡不会产生较大影响|精度低|
@@ -40,7 +40,7 @@
   ### SIFT+RANSAC
   >较难，不建议挑战
 
- **<font color="skyblue">detail</font>** 找关键点。对每一个关键点生成一个具有128维向量的描述子来描述周围梯度方向分布。通过匹配参考图与帧里关键点的描述子相似度，找到对应点对；RANSAC剔除错误匹配。
+$\color{skyblue}{\text{detail}}$ 找关键点。对每一个关键点生成一个具有128维向量的描述子来描述周围梯度方向分布。通过匹配参考图与帧里关键点的描述子相似度，找到对应点对；RANSAC剔除错误匹配。
  > 具体实现：  
 >1.生成高斯金字塔（在不同尺度下的模糊图）  
 > 2.差分，得到DoG，寻找尺度空间极值点  
@@ -59,7 +59,7 @@
 ### HOG+sliding window
 >较难，需较多训练样本
 
-**<font color="skyblue">detail</font>** HOG就是方向梯度直方图，先划分图像到格子，再对格子做梯度方向分布统计，并拼成特征向量。然后sliding window取特征交给SVM分类器判断。SVM使用正样本+负样本训练
+$\color{skyblue}{\text{detail}}$ HOG就是方向梯度直方图，先划分图像到格子，再对格子做梯度方向分布统计，并拼成特征向量。然后sliding window取特征交给SVM分类器判断。SVM使用正样本+负样本训练
 |advantages|disadvantages|
 |----|--|
 |多用于行人检测|需训练SVM|
