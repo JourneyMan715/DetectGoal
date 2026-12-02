@@ -94,7 +94,7 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <ClCompile Include="main.cpp" />
+    <ClCompile Include="D:\Codes\Cpp_Codes\Project1_GoalDetect\TEST_CODES\test-VedioInput.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Lib\l.hpp" />
