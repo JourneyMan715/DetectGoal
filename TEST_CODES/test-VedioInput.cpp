@@ -4,16 +4,16 @@
 using namespace std;
 using namespace cv;
 int main(){
-    string PathOfImg01 = "D:/Code/Cpp_Codes/Project1_GoalDetect/case_test/jpg/01.jpg";
-    Mat Img01 = imread(PathOfImg01);
+    string Path_Of_Img01 = "D:/Codes/Cpp_Codes/Project1_GoalDetect/case_test/jpg/01.jpg";
+    Mat Img01 = imread(Path_Of_Img01);
     if(Img01.empty()){
-        cout<<"Failed in "<<PathOfImg01<<endl;
+        cout<<"Failed in "<<Path_Of_Img01<<endl;
         //return -1;
     }
     else{
         cout<<"SIZE of 01 is "<<Img01.cols<<" x "<<Img01.rows<<endl;//读取01.jpg的大小
         imshow("Reference",Img01);
-        waitKey(1000);
+        waitKey(100);
     }   
     string PathOfVideo01 = "D:/Codes/Cpp_Codes/Project1_GoalDetect/case_test/video/002_cars.mp4";
     VideoCapture capVideo001(PathOfVideo01);
@@ -29,8 +29,8 @@ int main(){
     cout<<"W: "<<weigtht<<endl;
     cout<<"H: "<<height<<endl;
     cout<<"TOTAL Frames: "<<totalFrames<<endl;
-    
-    
+
+/*    
     Mat frame;
     int frameIndex = 0;
     int t=0,s;
@@ -41,7 +41,7 @@ int main(){
         }
         capVideo001.read(frame);
         namedWindow("frame",WINDOW_NORMAL);
-        resizeWindow("frame",850.0*1.414,850.0);
+        resizeWindow("frame",850.0*1.5,850.0);
         if(t==0){
             cin>>s;
             t++;
@@ -50,7 +50,7 @@ int main(){
         int key=waitKey(30);
         if(key==27)break;
     }
-    capVideo001.release();
+    capVideo001.release();*/
     waitKey(10000);
     destroyAllWindows();
     
