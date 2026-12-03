@@ -85,7 +85,7 @@ Accomanded algorithms:
  
 ```
 ## 五、Qt可视化界面
-  BOTTONS  
+  BOTTON  
   打开视频  
   打开图片  
   显示区域  

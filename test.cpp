@@ -2,6 +2,7 @@
 #include <iostream>
 #include<windows.h>
 #include "l.hpp"
+#include<cmath>
 using namespace cv;
 using namespace std;/*
 int main()
