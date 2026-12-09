@@ -30,7 +30,7 @@ int main(){
     cout<<"H: "<<height<<endl;
     cout<<"TOTAL Frames: "<<totalFrames<<endl;
 
-/*    
+  
     Mat frame;
     int frameIndex = 0;
     int t=0,s;
@@ -42,15 +42,12 @@ int main(){
         capVideo001.read(frame);
         namedWindow("frame",WINDOW_NORMAL);
         resizeWindow("frame",850.0*1.5,850.0);
-        if(t==0){
-            cin>>s;
-            t++;
-        }
+        
         imshow("frame",frame);
         int key=waitKey(30);
         if(key==27)break;
     }
-    capVideo001.release();*/
+    capVideo001.release();
     waitKey(10000);
     destroyAllWindows();
     
