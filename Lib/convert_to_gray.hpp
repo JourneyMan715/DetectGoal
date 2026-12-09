@@ -1,7 +1,9 @@
 #ifndef CONVERT_TO_GRAY
 #define CONVERT_TO_GRAY
+
 #include<data_structure.hpp>
 #include<opencv2/opencv.hpp>
+
 GrayImage convert_to_gray(cv::Mat color_image){
     GrayImage result;
     result.height=color_image.rows;
@@ -19,10 +21,21 @@ GrayImage convert_to_gray(cv::Mat color_image){
     }
     return result;
 }
+
+GrayImage GrayColorStatcFuc(GrayImage img,int hist[256+2]){
+    for(int i=0;i<256+2-1;i++){
+        hist[i]=0;
+    }
+    for(int i=0;i<img.total_pixels;i++){
+        int index=img.gray_data[i];
+        hist[index]++;
+    }
+}
 //hbw
 /*
 灰度计算。
-扣框。
+灰度下的颜色直方统计。
 */
+
 #endif
 
