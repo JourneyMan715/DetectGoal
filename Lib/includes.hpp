@@ -1,3 +1,5 @@
+#ifndef LIB
+#define LIB
 #include<iostream>
 #include"test.hpp"
 #include<cstring>
@@ -5,3 +7,4 @@
 #include<cmath>
 #include<data_structure.hpp>
 #include<convert_to_gray.hpp>
+#endif
