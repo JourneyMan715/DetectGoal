@@ -22,15 +22,22 @@ GrayImage convert_to_gray(cv::Mat color_image){
     return result;
 }
 
-GrayImage GrayColorStatcFuc(GrayImage img,int hist[256+2]){
-    for(int i=0;i<256+2-1;i++){
+void GrayColorStatcFuc(const GrayImage& img/*传很大的图片像素，这时速度更快*/,int* hist){
+    for(int i=0;i<256;i++){
         hist[i]=0;
     }
-    for(int i=0;i<img.total_pixels;i++){
-        int index=img.gray_data[i];
+    int total_pixels = img.height * img.width;
+    for(int i=0;i<total_pixels;i++){
+        int index=(int)img.gray_data[i];
         hist[index]++;
     }
 }
+
+//viod CropTemplate(){}
+
+
+
+
 //hbw
 /*
 灰度计算。

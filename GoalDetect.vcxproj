@@ -94,10 +94,10 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <ClCompile Include="D:\Codes\Cpp_Codes\Project1_GoalDetect\TEST_CODES\test-VedioInput.cpp" />
+    <ClCompile Include="D:\Codes\Cpp_Codes\Project1_GoalDetect\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Lib\l.hpp" />
+    <ClInclude Include="Lib\includes.hpp" />
   </ItemGroup>
 
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
