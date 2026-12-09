@@ -4,6 +4,7 @@
 struct GrayImage{
     int width;
     int height;
+    int total_pixels=width*height;
     double* gray_data;
 };
 

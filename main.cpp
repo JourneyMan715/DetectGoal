@@ -9,7 +9,7 @@ int main() {
 		cout<<"NOT FOUND!"<<endl;
 		return -1;
 	}
-	GrayImage gray_frame_present=convert_to_gray(PresentFrame);
+	GrayImage gray_frame_present=convert_to_gray(PresentFrame);//视频当前帧转化成灰度图数据
 	
 	
 	return 0;
