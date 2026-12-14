@@ -7,4 +7,7 @@
 #include<cmath>
 #include"data_structure.hpp"
 #include"convert_to_gray.hpp"
+#include"Karman_filter.hpp"
+#include"NCC_template.hpp"
+#include"visualizer.hpp"
 #endif
