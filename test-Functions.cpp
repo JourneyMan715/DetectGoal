@@ -30,7 +30,7 @@ int main() {
 	b.gray_data=new unsigned char[b.total_pixel];
 	
 	for(int k=0;k<a.total_pixel;k++){
-		a.gray_data[k]=k>=300000?255:1;
+		a.gray_data[k]=k>=300000?100:1;
 		b.gray_data[k]=k>=300000?1:255;
 	}
 
