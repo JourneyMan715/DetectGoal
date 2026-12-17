@@ -1,13 +1,16 @@
-#ifndef CONVERT_TO_GRAY
-#define CONVERT_TO_GRAY//防止重复编译头文件
+#ifndef CONVERT_TO_GRAY_HPP
+#define CONVERT_TO_GRAY_HPP//防止重复编译头文件
 
 #include<data_structure.hpp>
 #include<opencv2/opencv.hpp>
 
+
+
 GrayImage convert_to_gray(cv::Mat color_image){
     GrayImage result;
     result.height=color_image.rows;
-    result.width=color_image.cols;     //确定result图片大小
+    result.width=color_image.cols; 
+    result.total_pixel=result.height*result.width;    //确定result图片大小
     result.gray_data=new unsigned char[result.height*result.width];//为result图片分配内存
 
 
@@ -24,7 +27,31 @@ GrayImage convert_to_gray(cv::Mat color_image){
     return result;
 }
 
-void GrayColorStatcFuc(const GrayImage& img/*传很大的图片像素，这时速度更快,而且不会成为野指针*/,int* hist){
+
+
+ColorImage convert_to_color(cv::Mat color_image){
+    ColorImage result;
+    result.height=color_image.rows;
+    result.width=color_image.cols;
+    result.total_pixel=result.width*result.height;
+    result.BGR_data=new unsigned char[result.total_pixel*3];
+
+    for(int y=0;y<result.height;y++){
+        for(int x=0;x<result.width;x++){
+            cv::Vec3b pixel=color_image.at<cv::Vec3b>(y,x);
+            int index=(y*result.width+x)*3;
+            result.BGR_data[index]=pixel[0];
+            result.BGR_data[index+1]=pixel[1];
+            result.BGR_data[index+2]=pixel[2];
+        }
+    }
+
+    return result;
+}//彩色图数据转化
+
+
+/*
+void GrayStatcFuc(const GrayImage& img/*传很大的图片像素，这时速度更快,而且不会成为野指针*//*,int* hist){
     for(int i=0;i<256;i++){
         hist[i]=0;
     }
@@ -33,10 +60,22 @@ void GrayColorStatcFuc(const GrayImage& img/*传很大的图片像素，这时�
         int index=(int)img.gray_data[i];
         hist[index]++;
     }
-}
+}//利用灰度色统计
 
-GrayImage CropTemplate(const GrayImage& src,int begin_x,int begin_y,int w,int h){
+//作用不大
+
+*/
+
+
+GrayImage CropGrayTemplate(const GrayImage& src,int begin_x,int begin_y,int w,int h){
     GrayImage result;
+    if(begin_x<0||begin_y<0||begin_x+w>src.width||begin_y+h>src.height){
+        result.height=0;
+        result.height=0;
+        result.total_pixel=0;
+        result.gray_data=nullptr;
+        return result;
+    }
     result.height=h;
     result.width=w;
     result.total_pixel=h*w;
@@ -52,12 +91,44 @@ GrayImage CropTemplate(const GrayImage& src,int begin_x,int begin_y,int w,int h)
         }
     }
     return result;
-}//切割模板
+}//切割模板（灰度）
+
+
+ColorImage CropColorTemplate(const ColorImage& src,int begin_x,int begin_y,int w,int h){
+    ColorImage result;
+    if(begin_x<0||begin_y<0||begin_x+w>src.width||begin_y+h>src.height){
+        result.height=0;
+        result.height=0;
+        result.total_pixel=0;
+        result.BGR_data=nullptr;
+        return result;
+    }
+    result.height=h;
+    result.width=w;
+    result.total_pixel=w*h;
+    result.BGR_data=new unsigned char[result.total_pixel*3];
+
+    for(int y=0;y<h;y++){
+        for(int x=0;x<w;x++){
+            for(int i=0;i<3;++i){
+                int dst=(y*w+x)*3;
+                int src_idx=((begin_y+y)*src.width+begin_x+x)*3;
+                result.BGR_data[dst+i]=src.BGR_data[src_idx+i];
+            }
+        }
+    }
+    return result;
+}
+
+
 
 //缩放大小
-
-GrayImage ResizeImage(const GrayImage& src,double scale){
+GrayImage ResizeGrayImage(const GrayImage& src,double scale){
     GrayImage result;
+
+    if(result.width<1)result.width=1;
+    if(result.height<1)result.height=1;
+
     result.width=static_cast<int>(src.width*scale+0.5);
     result.height=static_cast<int>(src.height*scale+0.5);
     result.total_pixel=result.width*result.height;
@@ -103,13 +174,33 @@ GrayImage ResizeImage(const GrayImage& src,double scale){
     return result;
 }//缩放图片
 
-double CompareColorStac(const GrayImage& img1,const GrayImage& img2){
+
+
+void ColorStac(const ColorImage& src,long int* hist){
+    for(int i=0;i<RGB_SIZE;i++){
+        hist[i]=0;
+    }
+
+    for(int y=0;y<src.height;y++){
+        for(int x=0;x<src.width;x++){
+            int idx=(y*src.width+x)*3;
+            int b_bin=static_cast<int>(src.BGR_data[idx])>>BIN_SHIFT;
+            int g_bin=static_cast<int>(src.BGR_data[idx+1])>>BIN_SHIFT;
+            int r_bin=static_cast<int>(src.BGR_data[idx+2])>>BIN_SHIFT;
+
+            int bin=(b_bin*CHANNEL_SIZE+g_bin)*CHANNEL_SIZE+r_bin;//8^3=512个桶
+            ++hist[bin];
+        }
+    }
+}
+/*
+double CompareGrayStac(const GrayImage& img1,const GrayImage& img2){
     if(img1.gray_data==nullptr||img2.gray_data==nullptr)return 0.0;
     if(img1.total_pixel<=0||img2.total_pixel<=0)return 0.0;
     double score=0;
     int hist1[256],hist2[256];
-    GrayColorStatcFuc(img1,hist1);
-    GrayColorStatcFuc(img2,hist2);
+    GrayStatcFuc(img1,hist1);
+    GrayStatcFuc(img2,hist2);
     for(int i=0;i<256;i++){
         double p1=hist1[i]/static_cast<double>(img1.total_pixel);
         double p2=hist2[i]/static_cast<double>(img2.total_pixel);
@@ -118,9 +209,94 @@ double CompareColorStac(const GrayImage& img1,const GrayImage& img2){
     }
     //if(score>1)score=1;
     return score;
+}//灰度颜色统计比较
 
+//作用不大
 
+*/
+
+double CompareColorStac(const ColorImage& src_1,const ColorImage& src_2){
+    if(src_1.BGR_data==nullptr||src_2.BGR_data==nullptr)return 0.0;
+    if(src_1.total_pixel<=0||src_2.total_pixel<=0)return 0.0;
+    double score=0;
+   long int hist1[RGB_SIZE],hist2[RGB_SIZE];
+    ColorStac(src_1,hist1);
+    ColorStac(src_2,hist2);
+    for(int i=0;i<RGB_SIZE;i++){
+        double p1=hist1[i]/static_cast<double>(src_1.total_pixel);
+        double p2=hist2[i]/static_cast<double>(src_2.total_pixel);
+
+        score+=sqrt(p1*p2);
+    }
+    return score;
 }
+
+ColorImage ResizeColorImage(const ColorImage& src,double scale){
+    ColorImage result;
+    result.width=static_cast<int>(src.width*scale+0.5);
+    result.height=static_cast<int>(src.height*scale+0.5);
+    
+    if(result.width<1)result.width=1;
+    if(result.height<1)result.height=1;
+
+    result.total_pixel=result.width*result.height;
+    result.BGR_data=new unsigned char[result.total_pixel*3];
+
+    for(int y=0;y<result.height;y++){
+        for(int x=0;x<result.width;x++){
+            double sx=(x+0.5)/scale-0.5;
+            double sy=(y+0.5)/scale-0.5;
+
+            //越界判定
+            if(sx<0)sx=0;
+            if(sy<0)sy=0;
+            if(sy>src.height-1)sy=src.height-1;
+            if(sx>src.width-1)sx=src.width-1;
+
+
+            int x0=static_cast<int>(sx);
+            int y0=static_cast<int>(sy); 
+            int x1=x0<src.width-1?x0+1:x0;
+            int y1=y0<src.height-1?y0+1:y0;
+            
+            double dx=sx-x0;
+            double dy=sy-y0;
+            int i00=(y0*src.width+x0)*3;
+            int i01=(y1*src.width+x0)*3;
+            int i10=(y0*src.width+x1)*3;
+            int i11=(y1*src.width+x1)*3;
+
+            int dst=(y*result.width+x)*3;
+            for(int i=0;i<3;i++){ 
+                double v00=src.BGR_data[i00+i];
+                double v10=src.BGR_data[i10+i];
+                double v01=src.BGR_data[i01+i];
+                double v11=src.BGR_data[i11+i];
+
+                double val=v00*(1-dx)*(1-dy)+
+                      v01*(1-dx)*dy+
+                      v10*dx*(1-dy)+
+                      v11*dx*dy;
+                int v=static_cast<int>(val);
+                if(v<0)v=0;
+                if(v>255)v=255;
+                result.BGR_data[dst+i]=static_cast<unsigned char>(val);
+        }
+
+          
+           
+           // int gray_val=static_cast<int>(val+0.5);
+            //if(gray_val<0)gray_val=0;
+            //if(gray_val>255)gray_val=255;
+
+            
+        }
+    }
+
+    return result;
+}//缩放图片
+
+
 
 //hbw
 /*

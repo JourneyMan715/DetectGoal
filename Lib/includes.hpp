@@ -1,5 +1,5 @@
-#ifndef LIB
-#define LIB
+#ifndef LIB_OF_DETECT
+#define LIB_OF_FETECT
 #include<iostream>
 #include"test.hpp"
 #include<cstring>

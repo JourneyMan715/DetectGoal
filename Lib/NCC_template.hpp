@@ -1,5 +1,5 @@
-#ifndef NCC
-#define NCC
+#ifndef NCC_TEMP_HPP
+#define NCC_TEMP_HPP
 #include"data_structure.hpp"
 #include<cmath>
 
