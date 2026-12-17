@@ -2,7 +2,7 @@
 #define LIB_OF_FETECT
 #include<iostream>
 #include"test.hpp"
-#include<cstring>
+#include<string.h>
 #include<opencv2/opencv.hpp>
 #include<cmath>
 #include"data_structure.hpp"

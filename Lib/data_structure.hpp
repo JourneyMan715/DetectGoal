@@ -8,6 +8,16 @@
 //modes
 #define Bhattacharyya
 
+#include<string.h>
+using namespace std;
+/*
+string test_path="";
+string video_path="";
+string img_path="";
+
+*/
+
+
 struct GrayImage{
     int width=0;
     int height=0;

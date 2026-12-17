@@ -94,7 +94,7 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <ClCompile Include="main.cpp" />
+    <ClCompile Include="test-Functions.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Lib\includes.hpp" />

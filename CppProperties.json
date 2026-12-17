@@ -9,6 +9,7 @@
         "${env.INCLUDE}",
         "${workspaceRoot}/**",
         "D:/opencv/build/include",
+        "D:/QT/6.13.0/msvc2022_64/include",
         "${workspaceRoot}/Lib"
       ],
       "defines": [
