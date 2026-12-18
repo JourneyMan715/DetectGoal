@@ -6,10 +6,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+
 # Qt 的代码生成（Q_OBJECT / .ui / .qrc）必须在创建 target 之前打开。
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
+
 
 # Qt 6（msvc2022_64）安装前缀。
 # 优先使用 CMakePresets 或 -DCMAKE_PREFIX_PATH=... 传入的值，这里只做默认回退。

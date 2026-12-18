@@ -1,11 +1,15 @@
 #include"Lib/includes.hpp"
 using namespace cv;
 using namespace std;
+
 string test_img_path="./case_test/jpg/cars.jpg";
 string ref_test_img_path="./case_test/jpg/reference_car.png";
+
 int main() {
+
 	Mat src_test_frame=imread(test_img_path);
 	Mat ref_test_frame=imread(ref_test_img_path);
+	
 	if(src_test_frame.empty()||ref_test_frame.empty()){
 		cout<<"NOT FOUND!"<<endl;
 		return -1;
@@ -28,7 +32,9 @@ int main() {
 	waitKey(5000);
 	print_Image_data(color_frame_present);
 	print_Image_data(c);
+
 	delete[]color_frame_present.BGR_data;
 	delete[]color_frame_present_1.BGR_data;
-	return 0;
+
+	
 }
