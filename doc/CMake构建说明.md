@@ -1,8 +1,11 @@
 # CMake 构建与运行说明（VS / VS Code）
 
-- 日期：2026-12-20
+- 日期：2026-12-21
 - 目标：拉取项目后**不需要 `.sln`/`.vcxproj`**，Visual Studio 和 VS Code 都通过 CMake 构建、运行。
-- 当前可运行目标：`Project1_GoalDetect`，源文件为 [tests/test-Functions.cpp](../tests/test-Functions.cpp)，是 OpenCV 静态图实验程序。测试文件必须独占一个含 `main()` 的 target。
+- 当前有两个测试目标：
+  - `Project1_GoalDetect`：源文件 [qt_test.cpp](../qt_test.cpp)，Qt 窗口测试；本机 F5 配置运行它。
+  - `testFunctions`：源文件 [test-Functions.cpp](../test-Functions.cpp)，OpenCV 静态图测试；当前文件位于项目根目录，CMake 也会自动查找 `tests/` 下的同名文件。
+  - 两者都含 `main()`，所以必须分开；正式主程序/UI target 尚未接入。
 - 相关共享文件：[CMakeLists.txt](../CMakeLists.txt)｜[CMakePresets.json](../CMakePresets.json)
 - 本机用户模板：[CMakeUserPresets.example.json](CMakeUserPresets.example.json)
 
@@ -50,7 +53,7 @@
 ## 4. VS Code
 
 1. CMake Tools 选择 configure preset：**本机 MSVC + Qt/OpenCV**。
-2. **CMake: Configure / Build**，或使用本机 `.vscode` F5 配置（构建目录为 `out/build/Visual Studio Community 2026 Release - amd64`）。
+2. **CMake: Configure / Build**，或使用本机 `.vscode` F5 配置（构建目录为 `out/build/Visual Studio Community 2026 Release - amd64`；F5 的构建任务只构建 Qt 目标 `Project1_GoalDetect`）。
 3. `.vscode/tasks.json`、`.vscode/launch.json` 是本机文件、不提交；其他 VS Code 使用者需要自己的本机 preset，必要时同步本机任务。
 
 命令行等价命令：
@@ -66,13 +69,13 @@ cmake --build "out/build/Visual Studio Community 2026 Release - amd64" --config 
 - **OpenCV 找不到**：确认 `OpenCV_DIR` 指向含 `OpenCVConfig.cmake` 的目录；当前目标要求 world 构建。
 - **CMake 使用了共享基础 preset（命令里没有 `OpenCV_DIR`）**：现在共享基础 preset 已隐藏，正常只能选到本机 preset；如果 IDE 还保留旧状态，执行一次 **CMake: Select Configure Preset** 或重载窗口。
 - **生成器找不到**：共享基础 preset 使用 `Visual Studio 18 2026`；VS 版本不同请在本机 preset 中换生成器。
-- **运行缺 OpenCV DLL**：当前 target 使用 OpenCV，本机 `.vscode` 的 F5 环境已加入 `D:/opencv/build/x64/vc16/bin`；VS 使用者需要把 OpenCV 的 bin 目录加入自己进程的 PATH，或在发布时复制 DLL。Qt 运行时部署将在 Qt UI target 接入后恢复。
-- 当前 target 为 OpenCV 测试，**不链接 Qt、不执行 windeployqt**；当 Qt 界面目标接入后，再给该 Qt target 链接 Qt6::Widgets 并启用 windeployqt。
+- **运行缺 OpenCV DLL**：`testFunctions` 使用 OpenCV，本机 `.vscode` 的 F5 环境已加入 `D:/opencv/build/x64/vc16/bin`；VS 使用者需要把 OpenCV 的 bin 目录加入自己进程的 PATH，或在发布时复制 DLL。
+- Qt 目标 `Project1_GoalDetect` 已链接 `Qt6::Widgets/Core/Gui`，构建后自动执行 `windeployqt`；`testFunctions` 只链接 OpenCV，不执行 Qt 部署。
 
 ## 6. 当前限制
 
-- 现有 target 只编译 [tests/test-Functions.cpp](../tests/test-Functions.cpp)；[main.cpp](../main.cpp) 没有加入 target，加入前必须保证整个可执行目标只有一个 `main()`。
-- `tests/test-Functions.cpp` 使用 `#include "Lib/includes.hpp"` 和 `./case_test/jpg/...` 相对路径；因此 target 已把项目根目录加入 include 路径，并把调试工作目录设为项目根目录。
-- 当前 target 是 OpenCV 测试，Qt 界面目标尚未接入。
-- 测试目标尚未接入 CMake；测试目录说明见 [tests/README.md](../tests/README.md)。
-- 旧 [GoalDetect.sln](../GoalDetect.sln)、[GoalDetect.vcxproj](../GoalDetect.vcxproj) 仍在根目录，CMake 流程不依赖它们；全员确认后可归档/删除。
+- 当前 `Project1_GoalDetect` 编译 [qt_test.cpp](../qt_test.cpp)，`testFunctions` 编译 [test-Functions.cpp](../test-Functions.cpp)；[main.cpp](../main.cpp) 没有加入 target，加入前必须保证整个可执行目标只有一个 `main()`。
+- `test-Functions.cpp` 使用 `#include "Lib/includes.hpp"` 和 `./case_test/jpg/...` 相对路径；因此 `testFunctions` 已把项目根目录加入 include 路径，并把调试工作目录设为项目根目录。
+- 正式主程序/UI target 尚未接入。
+- 当前仓库没有 `tests/` 目录；`testFunctions` 会自动在根目录或 `tests/` 下查找 `test-Functions.cpp`。
+- 根目录当前已没有旧 `.sln`/`.vcxproj`；CMake 流程不依赖它们。

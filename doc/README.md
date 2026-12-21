@@ -10,7 +10,6 @@
 | [代码量统计](代码量统计.md) | 当前代码量快照、统计口径和报告附录建议 |
 | [preparations.md](preparations.md) | 环境配置与前期准备（已移入 doc/） |
 | [CMake 构建说明](CMake构建说明.md) | 拉取后无需 `.sln`，VS/VS Code 使用 CMake 配置、运行的方法 |
-| [测试目录说明](../tests/README.md) | `tests/` 目录结构、命名、数据与结果规则 |
 | [legacy/](legacy/README.md) | 已归档的 Visual Studio Open Folder 配置与跨 IDE/编译器配置约定 |
 
 约定：

@@ -1,5 +1,5 @@
-#include<QtWidgets/qapplication.h>
-#include<QtWidgets/QLabel>
+#include<QApplication>
+#include<QLabel>
 
 int main(int argc,char**argv){
     QApplication app(argc,argv);

@@ -29,7 +29,7 @@
 | `CppProperties.json` | 不再保留在根目录 | 仅 VS 非 CMake Open Folder 使用；已归档到本目录 |
 | `.vscode/` | 本机，已在 `.gitignore` 中忽略 | VS Code 的 IntelliSense/任务/调试配置，不能作为构建依据 |
 | `.vs/` | 本机，已忽略 | Visual Studio 本机状态 |
-| `GoalDetect.sln`、`GoalDetect.vcxproj` | 当前保留 | VS 同学若仍使用旧解决方案则需要；若全员改用 CMake Open Folder，可后续一起归档 |
+| `GoalDetect.sln`、`GoalDetect.vcxproj` | 当前不在仓库 | 旧解决方案已移除；如仍需使用，可从 Git 历史恢复 |
 
 ### VS Code 的 `c_cpp_properties.json`
 
