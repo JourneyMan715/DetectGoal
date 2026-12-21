@@ -3,8 +3,8 @@
     "configurePresets": [
         {
             "name": "vs2026-x64-base",
-            "displayName": "VS 2026 x64 鍩虹棰勮",
-            "description": "鍙緵鏈満 CMakeUserPresets.json 缁ф壙锛涗笉鍖呭惈鏈満渚濊禆璺緞",
+            "displayName": "VS 2026 x64 基础预设",
+            "description": "只供本机 CMakeUserPresets.json 继承；不包含本机依赖路径",
             "hidden": true,
             "generator": "Visual Studio 18 2026",
             "toolset": "host=x64",

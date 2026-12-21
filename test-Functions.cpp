@@ -2,8 +2,8 @@
 using namespace cv;
 using namespace std;
 
-string test_img_path="./case_test/jpg/cars.jpg";
-string ref_test_img_path="./case_test/jpg/reference_car.png";
+string test_img_path=".\\\case_test\\jpg\\cars.jpg";
+string ref_test_img_path=".\\case_test\\jpg\\reference_car.png";
 
 int main() {
 
@@ -17,7 +17,7 @@ int main() {
 	cout<<"Image 1 :";
 	ColorImage color_frame_present_1=ResizeColorImage(convert_to_color(ref_test_frame),20);
 
-	ColorImage color_frame_present=convert_to_color(src_test_frame);//瑙嗛褰撳墠甯ц浆鍖栨垚鐏板害鍥炬暟鎹苟缂╂斁
+	ColorImage color_frame_present=convert_to_color(src_test_frame);//视频当前帧转化成灰度图数据并缩放
 	GrayImage c=convert_to_gray(src_test_frame);
 
 	long int hist[RGB_SIZE],hist1[RGB_SIZE];
@@ -25,7 +25,7 @@ int main() {
 	ColorStac(color_frame_present,hist1);
 	
 	for(int i=0;i<RGB_SIZE;i++){
-		cout<<i<<": "<<hist[i]<<"  "<<hist1[i]<<endl;//棰滆壊缁熻娴嬭瘯
+		cout<<i<<": "<<hist[i]<<"  "<<hist1[i]<<endl;//颜色统计测试
 	}
 
 	cout<<CompareColorStac(color_frame_present_1,color_frame_present)<<endl;

@@ -6,104 +6,65 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# ä¾èµ–è·¯å¾„ä¸å†™åœ¨å…±äº«é…ç½®é‡Œã€‚
-# Qt6 çš„ CMAKE_PREFIX_PATH å’Œ OpenCV_DIR ç”±æœ¬æœºçš„ CMakeUserPresets.json
-# ï¼ˆä¸æäº¤ï¼‰æˆ–å‘½ä»¤è¡Œ -DCMAKE_PREFIX_PATH=... / -DOpenCV_DIR=... æä¾›ã€‚
-#
-# é»˜è®¤åªç”¨ OpenCVï¼šé˜Ÿå‹ä¸éœ€è¦å®‰è£… Qtã€‚
-# éœ€è¦ Qt æµ‹è¯•/ç•Œé¢çš„æœºå™¨åœ¨æœ¬æœº preset ä¸­è®¾ç½® GOAL_DETECT_ENABLE_QT=ONã€‚
-option(GOAL_DETECT_ENABLE_QT "Build Qt targets (requires Qt6)" OFF)
-
-find_package(OpenCV REQUIRED COMPONENTS world)
+# OpenCV£ºÓÅÏÈÊ¹ÓÃ±¾»ú preset / ÃüÁîĞĞ´«ÈëµÄ OpenCV_DIR£¬
+# ¶¼Ã»ÓĞÊ±×Ô¶¯²éÕÒ²Ö¿âÀï¸½´øµÄ opencv/build¡£
+if(NOT OpenCV_DIR AND NOT DEFINED ENV{OpenCV_DIR})
+    set(_GoalDetectOpenCVConfigCandidates
+        "${CMAKE_CURRENT_SOURCE_DIR}/opencv/build/x64/vc16/lib/OpenCVConfig.cmake"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../opencv/build/x64/vc16/lib/OpenCVConfig.cmake"
+        "${CMAKE_CURRENT_SOURCE_DIR}/opencv/build/OpenCVConfig.cmake"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../opencv/build/OpenCVConfig.cmake"
+    )
+    foreach(_candidate IN LISTS _GoalDetectOpenCVConfigCandidates)
+        if(EXISTS "${_candidate}")
+            get_filename_component(OpenCV_DIR "${_candidate}" DIRECTORY)
+            set(OpenCV_DIR "${OpenCV_DIR}" CACHE PATH "Directory containing OpenCVConfig.cmake" FORCE)
+            message(STATUS "OpenCV_DIR auto-detected: ${OpenCV_DIR}")
+            break()
+        endif()
+    endforeach()
+    unset(_candidate)
+    unset(_GoalDetectOpenCVConfigCandidates)
+endif()
+find_package(OpenCV REQUIRED)
 message(STATUS "OpenCV found: ${OpenCV_DIR} (${OpenCV_VERSION})")
 
+# ĞèÒª Qt Ê±ÔÚ±¾»ú preset ÀïÉèÖÃ GOAL_DETECT_ENABLE_QT=ON£¨qt_test.cpp ĞèÒªËü£©¡£
+option(GOAL_DETECT_ENABLE_QT "Build Qt targets (requires Qt6)" OFF)
 if(GOAL_DETECT_ENABLE_QT)
     find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
-    message(STATUS "Qt6 found: ${Qt6_DIR}")
-
-    # Qt çš„ä»£ç ç”Ÿæˆï¼ˆQ_OBJECT / .ui / .qrcï¼‰å¿…é¡»åœ¨åˆ›å»º target ä¹‹å‰æ‰“å¼€ã€‚
     set(CMAKE_AUTOMOC ON)
     set(CMAKE_AUTOUIC ON)
     set(CMAKE_AUTORCC ON)
+endif()
 
-    # Qt æµ‹è¯•ç›®æ ‡ï¼šqt_test.cpp ä½¿ç”¨ QApplication / QLabelï¼Œå¿…é¡»é“¾æ¥ Qtã€‚
-    add_executable(Project1_GoalDetect
-        qt_test.cpp)
+# ÒªÔËĞĞ/µ÷ÊÔÄÄ¸ö .cpp£¬Ö»¸ÄÏÂÃæ add_executable ÀïµÄÔ´ÎÄ¼ş¼´¿É£¬
+# È»ºóÔÚÄÇ¸öÎÄ¼şÀï°´ F5¡£ÏÖÔÚÔËĞĞµÄÊÇ main.cpp¡£
+add_executable(Project1_GoalDetect
+    test-Functions.cpp
+)
 
+target_link_libraries(Project1_GoalDetect PRIVATE
+    ${OpenCV_LIBS}
+)
+if(GOAL_DETECT_ENABLE_QT)
     target_link_libraries(Project1_GoalDetect PRIVATE
         Qt6::Widgets
-        Qt6::Core
         Qt6::Gui
-        ${OpenCV_LIBS}
+        Qt6::Core
     )
-
-    target_include_directories(Project1_GoalDetect PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/Lib
-        ${OpenCV_INCLUDE_DIRS}
-    )
-
-    if(MSVC)
-        target_compile_options(Project1_GoalDetect PRIVATE /utf-8)
-    endif()
-
-    set_target_properties(Project1_GoalDetect PROPERTIES
-        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    )
-
-    # æ„å»ºå®ŒæˆåæŠŠ Qt DLL å’Œå¹³å°æ’ä»¶å¤åˆ¶åˆ°å¯æ‰§è¡Œæ–‡ä»¶æ—è¾¹ï¼Œ
-    # è¿™æ ·ç›´æ¥è¿è¡Œ/è°ƒè¯•æ—¶ä¸å¿…æ‰‹å·¥æŠŠ Qt çš„ bin ç›®å½•åŠ å…¥ PATHã€‚
-    if(WIN32 AND TARGET Qt6::windeployqt)
-        add_custom_command(TARGET Project1_GoalDetect POST_BUILD
-            COMMAND "$<TARGET_FILE:Qt6::windeployqt>"
-                    "$<IF:$<CONFIG:Debug>,--debug,--release>"
-                    --no-translations
-                    --no-compiler-runtime
-                    "$<TARGET_FILE:Project1_GoalDetect>"
-            COMMENT "Deploying Qt runtime"
-            VERBATIM
-        )
-    endif()
-else()
-    message(STATUS "Qt disabled (GOAL_DETECT_ENABLE_QT=OFF); building OpenCV targets only")
 endif()
 
-# OpenCV æµ‹è¯•ç›®æ ‡ï¼štest-Functions.cpp è‡ªå¸¦ main()ï¼Œå¿…é¡»ä¸ Qt æµ‹è¯•åˆ†å¼€ã€‚
-# æºæ–‡ä»¶åœ¨æ ¹ç›®å½•æˆ– tests/ ä¸‹éƒ½å¯èƒ½å‡ºç°ï¼›æ‰¾åˆ°å“ªä¸ªå°±ç”¨å“ªä¸ªã€‚
-set(TEST_FUNCTIONS_SOURCE "")
-foreach(candidate IN ITEMS
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test-Functions.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/test-Functions.cpp")
-    if(EXISTS "${candidate}")
-        set(TEST_FUNCTIONS_SOURCE "${candidate}")
-        break()
-    endif()
-endforeach()
+target_include_directories(Project1_GoalDetect PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/Lib
+    ${OpenCV_INCLUDE_DIRS}
+)
 
-if(TEST_FUNCTIONS_SOURCE)
-    add_executable(testFunctions
-        ${TEST_FUNCTIONS_SOURCE})
-
-    target_link_libraries(testFunctions PRIVATE
-        ${OpenCV_LIBS}
-    )
-
-    target_include_directories(testFunctions PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}
-        ${CMAKE_CURRENT_SOURCE_DIR}/Lib
-        ${OpenCV_INCLUDE_DIRS}
-    )
-
-    if(MSVC)
-        target_compile_options(testFunctions PRIVATE /utf-8)
-    endif()
-
-    set_target_properties(testFunctions PROPERTIES
-        AUTOMOC OFF
-        AUTOUIC OFF
-        AUTORCC OFF
-        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    )
-else()
-    message(STATUS "test-Functions.cpp not found; testFunctions target skipped")
+if(MSVC)
+    target_compile_options(Project1_GoalDetect PRIVATE /utf-8)
 endif()
+
+set_target_properties(Project1_GoalDetect PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+)
