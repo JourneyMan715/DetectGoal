@@ -59,7 +59,7 @@ void print_Image_data(const Image& self){
           "total: "<<self.width<<"*"<<self.height<<" = "<<self.width*self.height<<endl;
 }
 
-
+double scales_arr[]={0.5,0.75,1.0,1.2,1.5,2.0};
 
 
 #endif

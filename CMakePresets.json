@@ -2,9 +2,10 @@
     "version": 8,
     "configurePresets": [
         {
-            "name": "Visual Studio Community 2026 Release - amd64",
-            "displayName": "Visual Studio Community 2026 Release - amd64",
-            "description": "将编译器用于 Visual Studio 18 2026 (x64 体系结构)",
+            "name": "vs2026-x64-base",
+            "displayName": "VS 2026 x64 基础预设",
+            "description": "只供本机 CMakeUserPresets.json 继承；不包含本机依赖路径",
+            "hidden": true,
             "generator": "Visual Studio 18 2026",
             "toolset": "host=x64",
             "architecture": "x64",
@@ -12,17 +13,8 @@
             "cacheVariables": {
                 "CMAKE_INSTALL_PREFIX": "${sourceDir}/out/install/${presetName}",
                 "CMAKE_C_COMPILER": "cl.exe",
-                "CMAKE_CXX_COMPILER": "cl.exe",
-                "CMAKE_PREFIX_PATH": "D:/QT/6.13.0/msvc2022_64"
+                "CMAKE_CXX_COMPILER": "cl.exe"
             }
-        }
-    ],
-    "buildPresets": [
-        {
-            "name": "Visual Studio Community 2026 Release - amd64-debug",
-            "displayName": "Visual Studio Community 2026 Release - amd64 - Debug",
-            "configurePreset": "Visual Studio Community 2026 Release - amd64",
-            "configuration": "Debug"
         }
     ]
 }

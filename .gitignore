@@ -20,3 +20,6 @@ out/
 *.suo
 *.VC.db
 *.VC.opendb
+
+# 本机 CMake 配置（Qt/OpenCV/编译器路径每个人不一样，不要提交）
+CMakeUserPresets.json

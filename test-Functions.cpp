@@ -23,6 +23,7 @@ int main() {
 	long int hist[RGB_SIZE],hist1[RGB_SIZE];
 	ColorStac(color_frame_present_1,hist);
 	ColorStac(color_frame_present,hist1);
+	
 	for(int i=0;i<RGB_SIZE;i++){
 		cout<<i<<": "<<hist[i]<<"  "<<hist1[i]<<endl;//颜色统计测试
 	}
@@ -36,5 +37,5 @@ int main() {
 	delete[]color_frame_present.BGR_data;
 	delete[]color_frame_present_1.BGR_data;
 
-	
+
 }
