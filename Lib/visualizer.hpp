@@ -2,21 +2,19 @@
 #define VISUALIZE_HPP
 
 #include"data_structure.hpp"
-#include<cmath>
 #include<opencv2/opencv.hpp>
 
-cv::Mat GrayImageToMat(const GrayImage& img){
-    if(img.gray_data==nullptr||img.width<=0||img.height<=0){
-        return cv::Mat();
-    }
-    return cv::Mat(img.height,img.width,CV_8UC1,img.gray_data).clone();
-}
+cv::Mat GrayImageToMat(const GrayImage& img);
+cv::Mat ColorImageToMat(const ColorImage& img);
 
-cv::Mat ColorImageToMat(const ColorImage& img){
-    if(img.BGR_data==nullptr||img.width<=0||img.height<=0){
-        return cv::Mat();
-    }
-    return cv::Mat(img.height,img.width,CV_8UC3,img.BGR_data).clone();
-}
+// 画检测框（坐标会被裁到图像范围内）
+void DrawBox(cv::Mat& img, int x, int y, int w, int h,
+             const cv::Scalar& color = cv::Scalar(0, 255, 0),
+             int thickness = 2);
+
+// 按 ResultData 画框并标注分数；未找到目标时不画
+void DrawResult(cv::Mat& img, const ResultData& result,
+                const cv::Scalar& color = cv::Scalar(0, 255, 0),
+                int thickness = 2);
 
 #endif

@@ -1,0 +1,5 @@
+---- 模式 1: 图片找参考（NCC + BC） ----
+原图: case_test/jpg/cars.jpg (288x162)
+模板: case_test/jpg/reference_car.png (42x43)
+NCC 分数: 1  直方图 BC: 1  位置: (164,106)  大小: 42x43  结果: 找到
+    [耗时] 图片: NCC=52.4003 ms, BC=0.0375 ms

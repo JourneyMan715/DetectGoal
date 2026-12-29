@@ -6,8 +6,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# OpenCV£ºÓÅÏÈÊ¹ÓÃ±¾»ú preset / ÃüÁîÐÐ´«ÈëµÄ OpenCV_DIR£¬
-# ¶¼Ã»ÓÐÊ±×Ô¶¯²éÕÒ²Ö¿âÀï¸½´øµÄ opencv/build¡£
+# OpenCVï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê¹ï¿½Ã±ï¿½ï¿½ï¿½ preset / ï¿½ï¿½ï¿½ï¿½ï¿½Ð´ï¿½ï¿½ï¿½ï¿½ OpenCV_DIRï¿½ï¿½
+# ï¿½ï¿½Ã»ï¿½ï¿½Ê±ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½Ò²Ö¿ï¿½ï¿½ï¸½ï¿½ï¿½ï¿½ï¿½ opencv/buildï¿½ï¿½
 if(NOT OpenCV_DIR AND NOT DEFINED ENV{OpenCV_DIR})
     set(_GoalDetectOpenCVConfigCandidates
         "${CMAKE_CURRENT_SOURCE_DIR}/opencv/build/x64/vc16/lib/OpenCVConfig.cmake"
@@ -29,7 +29,7 @@ endif()
 find_package(OpenCV REQUIRED)
 message(STATUS "OpenCV found: ${OpenCV_DIR} (${OpenCV_VERSION})")
 
-# ÐèÒª Qt Ê±ÔÚ±¾»ú preset ÀïÉèÖÃ GOAL_DETECT_ENABLE_QT=ON£¨qt_test.cpp ÐèÒªËü£©¡£
+# ï¿½ï¿½Òª Qt Ê±ï¿½Ú±ï¿½ï¿½ï¿½ preset ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ GOAL_DETECT_ENABLE_QT=ONï¿½ï¿½qt_test.cpp ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 option(GOAL_DETECT_ENABLE_QT "Build Qt targets (requires Qt6)" OFF)
 if(GOAL_DETECT_ENABLE_QT)
     find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
@@ -38,10 +38,10 @@ if(GOAL_DETECT_ENABLE_QT)
     set(CMAKE_AUTORCC ON)
 endif()
 
-# ÒªÔËÐÐ/µ÷ÊÔÄÄ¸ö .cpp£¬Ö»¸ÄÏÂÃæ add_executable ÀïµÄÔ´ÎÄ¼þ¼´¿É£¬
-# È»ºóÔÚÄÇ¸öÎÄ¼þÀï°´ F5¡£ÏÖÔÚÔËÐÐµÄÊÇ main.cpp¡£
+# Òªï¿½ï¿½ï¿½ï¿½/ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ .cppï¿½ï¿½Ö»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ add_executable ï¿½ï¿½ï¿½Ô´ï¿½Ä¼ï¿½ï¿½ï¿½ï¿½É£ï¿½
+# È»ï¿½ï¿½ï¿½ï¿½ï¿½Ç¸ï¿½ï¿½Ä¼ï¿½ï¿½ï°´ F5ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½ï¿½ï¿½ main.cppï¿½ï¿½
 add_executable(Project1_GoalDetect
-    test-Functions.cpp
+    main.cpp
 )
 
 target_link_libraries(Project1_GoalDetect PRIVATE

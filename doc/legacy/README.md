@@ -44,4 +44,19 @@ CMake 的 Qt/OpenCV 依赖查找与链接已经接入；但核心主目标仍在
 
 - 当前 Qt 为 `msvc2022_64`，OpenCV 为 vc16/x64，二者都是 **MSVC x64** 构建。Visual Studio 和 VS Code 只要都使用 MSVC x64 即可共享本仓库的 CMake 配置。
 - “跨编译器”如果是 MSVC 与 MinGW 混用：需要各自安装匹配的 Qt 和 OpenCV，并在 CMake 中增加对应的 configure preset / 工具链；仅修改 `cppproperties` 无法解决 ABI 和库不匹配。
-- 共享 `CMakePresets.json` 已不再写本机路径；每人的 Qt/OpenCV 路径写在项目根目录、已被忽略的 `CMakeUserPresets.json` 中。详细步骤见[CMake 构建与运行说明](../CMake构建说明.md)。
+- 共享 `CMakePresets.json` 已不再写本机路径；每人的 Qt/OpenCV 路径写在项目根目录、已被忽略的 `CMakeUserPresets.json` 中。详细步骤见[CMake 构建与运行说明](../build/CMake构建说明.md)。
+
+## main_11modes.cpp
+
+- 原位置：仓库根目录 `main.cpp`
+- 归档日期：2026-12-29
+- 内容：重置前的完整实验版（11 个模式：多参考、BC 验证、后台线程、多目标、每组参考、性能打点等）。
+- 归档原因：用户要求把 `main.cpp` 重置为四模式精简版（1 图片找参考、2 视频找单参考（NCC+ROI+速度预测+找/跟状态机）、3 多参考预留、4 卡尔曼预留）。
+- 恢复方式：把本文件复制回根目录并改名为 `main.cpp`；注意它配套的测试脚本/文档是 11 模式版本。
+
+## old_test_records/
+
+- 原位置：`doc/test/测试记录.md` 与 `doc/test/logs/`
+- 归档日期：2026-12-29
+- 内容：11 模式完整实验版（模式 1–11、后台线程、多目标、分组参考等）的测试记录与 95 个原始日志。
+- 原因：`main.cpp` 重置为四模式精简版，当前测试归档从 2026-12-29 重新开始（见 `doc/test/测试记录.md`）。
