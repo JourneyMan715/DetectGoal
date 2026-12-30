@@ -843,16 +843,9 @@ int RunVideoSingleRefTest(const std::string& videoPath, const std::vector<std::s
                 }
             } else {
                 didPredict = true;
-                if (useKalman && kalmanReady){
-                    predicted = prevResult;
-                    predicted.x = static_cast<int>(std::lround(
-                        kalman.PositionX() - prevResult.wth * 0.5));
-                    predicted.y = static_cast<int>(std::lround(
-                        kalman.PositionY() - prevResult.hgth * 0.5));
-                } else {
-                    // 模式 5：预测帧的 PRED 框直接显示上一次 NCC 命中的框。
-                    predicted = prevResult;
-                }
+                // 预测帧的 PRED 框统一显示上一次最近的 NCC 命中框；
+                // 模式 4 的卡尔曼只用于选择检测帧的 ROI 中心，不再外推 PRED 框。
+                predicted = prevResult;
             }
         }
 
