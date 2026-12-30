@@ -36,8 +36,8 @@ int RunImageMode(const std::string& imagePath, const std::string& tmplPath){
     ColorImage frameColor = convert_to_color(srcMat);
     ColorImage tmplColor = convert_to_color(tmplMat);
 
-    const double kNccTau = 0.9;    // NCC 阈值
-    const double kHistTau = 0.5;   // 颜色直方图 BC 阈值
+    const double kNccTau = 0.6;    // NCC 阈值
+    const double kHistTau = 0.2;   // 颜色直方图 BC 阈值
 
     const auto tNcc0 = std::chrono::steady_clock::now();
     ResultData result = nccMatchOri(frameGray, tmplGray, kNccTau);
@@ -372,18 +372,18 @@ int RunVideoSingleRefTest(const std::string& videoPath, const std::vector<std::s
     }
 
     // ---- 模式 5 参数（实验值，可对比模式 2 调）----
-    const double kNccTauTrack   = 0.65;    // TRACK 时 NCC 阈值
-    const double kNccTauAcquire = 0.65;    // SEARCH 精搜确认阈值
-    const double kHistAdmitTau  = 0.75;    // 颜色准入阈值（进 TRACK）
+    const double kNccTauTrack   = 0.55;    // TRACK 时 NCC 阈值
+    const double kNccTauAcquire = 0.58;    // SEARCH 精搜确认阈值
+    const double kHistAdmitTau  = 0.30;    // 颜色准入阈值（进 TRACK）
     const double kHistExitTau   = 0.65;    // 颜色退出阈值（留在 TRACK）
-    const double kNccHighBcTau  = 0.70;    // TRACK 中 NCC 达到该值时，BC 改用准入门槛
+    const double kNccHighBcTau  = 0.69;    // TRACK 中 NCC 达到该值时，BC 改用准入门槛
     const int    kConfirmFrames = 2;       // SEARCH 连续确认次数
     const int    kMaxMissFrames = 3;       // TRACK 连续检测失败次数 -> SEARCH
     const double kSearchScale   = 0.25;    // 后台全图粗搜降采样倍数
     const double kSearchTau     = 0.35;    // 后台粗搜候选阈值
     const int    kSearchStride  = 2;       // 粗搜跳点步长（2 = 隔点搜索）
     const double kRoiHalfScale  = 0.5;     // TRACK ROI 先在半分辨率粗找
-    const double kRoiHalfTau    = 0.30;    // 半分辨率 ROI 粗找阈值
+    const double kRoiHalfTau    = 0.20;    // 半分辨率 ROI 粗找阈值
     const int    kTrackScaleCount = 3;     // TRACK 只搜当前尺度附近的几个尺度
     const int    kSearchThreads = 4;       // 固定线程池线程数
     const int    kBgMaxAge      = 30;      // 后台结果最多落后多少帧
