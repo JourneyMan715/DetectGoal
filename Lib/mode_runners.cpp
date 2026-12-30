@@ -843,9 +843,21 @@ int RunVideoSingleRefTest(const std::string& videoPath, const std::vector<std::s
                 }
             } else {
                 didPredict = true;
-                // 预测帧的 PRED 框统一显示上一次最近的 NCC 命中框；
-                // 模式 4 的卡尔曼只用于选择检测帧的 ROI 中心，不再外推 PRED 框。
+                // PRED 的分数/尺度沿用上一次最近的 NCC，位置使用运动预测：
+                // 模式 4 用卡尔曼位置，模式 5 用速度 EMA 外推，避免黄色框与下一帧绿色框视觉跳变。
                 predicted = prevResult;
+                if (useKalman && kalmanReady){
+                    predicted.x = static_cast<int>(std::lround(
+                        kalman.PositionX() - prevResult.wth * 0.5));
+                    predicted.y = static_cast<int>(std::lround(
+                        kalman.PositionY() - prevResult.hgth * 0.5));
+                } else {
+                    const int elapsedSinceDetect = std::max(1, frameIndex - lastDetectFrame);
+                    predicted.x = static_cast<int>(std::lround(
+                        lastCx + velX * elapsedSinceDetect - prevResult.wth * 0.5));
+                    predicted.y = static_cast<int>(std::lround(
+                        lastCy + velY * elapsedSinceDetect - prevResult.hgth * 0.5));
+                }
             }
         }
 
@@ -868,7 +880,9 @@ int RunVideoSingleRefTest(const std::string& videoPath, const std::vector<std::s
             }
         } else if (didPredict){
             std::cout << "[预测] 位置=(" << predicted.x << "," << predicted.y << ")"
-                      << "  大小=" << predicted.wth << "x" << predicted.hgth;
+                      << "  大小=" << predicted.wth << "x" << predicted.hgth
+                      << "  NCC=" << predicted.score_NCC;
+            if (useBcConfirm) std::cout << "  BC=" << predicted.score_STATIC;
         } else if (didPublish){
             std::cout << "[后台粗搜已投递]";
         } else {
