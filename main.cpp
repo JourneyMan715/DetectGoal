@@ -937,10 +937,10 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
     }
 
     // ---- 模式 5 参数（实验值，可对比模式 2 调）----
-    const double kNccTauTrack   = 0.55;    // TRACK 时 NCC 阈值
-    const double kNccTauAcquire = 0.45;    // SEARCH 精搜确认阈值
-    const double kHistAdmitTau  = 0.60;    // 颜色准入阈值（进 TRACK）
-    const double kHistExitTau   = 0.55;    // 颜色退出阈值（留在 TRACK）
+    const double kNccTauTrack   = 0.65;    // TRACK 时 NCC 阈值
+    const double kNccTauAcquire = 0.55;    // SEARCH 精搜确认阈值
+    const double kHistAdmitTau  = 0.75;    // 颜色准入阈值（进 TRACK）
+    const double kHistExitTau   = 0.65;    // 颜色退出阈值（留在 TRACK）
     const double kNccHighBcTau  = 0.70;    // TRACK 中 NCC 达到该值时，BC 改用准入门槛
     const int    kConfirmFrames = 2;       // SEARCH 连续确认次数
     const int    kMaxMissFrames = 3;       // TRACK 连续检测失败次数 -> SEARCH
