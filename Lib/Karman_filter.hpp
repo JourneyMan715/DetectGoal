@@ -2,7 +2,6 @@
 #define KARMAN_FILT_HPP
 #include"data_structure.hpp"
 #include"convert_to_gray.hpp"
-#include"optimize.hpp"
 #include"ncc.hpp"
 #include<cmath>
 void SimpleSmooth(){
@@ -78,7 +77,7 @@ inline ResultData RoiMatch(const GrayImage& frame, const GrayImage& tmpl,
     const int rw = x1 - x0;
     const int rh = y1 - y0;
 
-    GrayImage roi = FastCropGray(frame, x0, y0, rw, rh);
+    GrayImage roi = CropGrayTemplate(frame, x0, y0, rw, rh);
     if (roi.gray_data == nullptr) return none;
 
     ResultData r = nccMatchImp(roi, tmpl, tau);

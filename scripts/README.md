@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File scripts\stat_logs.ps1
 ```
 
 - `run_tests.ps1` 的 `-Seconds` 默认 20：模式 2 的两个耗时实验和模式 5 各跑 `-Seconds` 秒；
-- 每次运行都会追加新的 E 编号（当前到 E36，下一次完整运行就是 E37–E42；模式 6 用 `-OnlyMode6` 单独追加），不再覆盖 `doc/test/测试记录.md`；
+- 每次运行都会追加新的 E 编号（当前到 E37，下一次完整运行就是 E38–E43；模式 6 用 `-OnlyMode6` 单独追加），不再覆盖 `doc/test/测试记录.md`；
 - 原始日志在 `doc/test/logs/`，汇总在 `doc/test/测试记录.md`（按编号追加归档，不写日期；旧记录在 `doc/legacy/old_test_records/`）；
 - 耗时行由程序输出：`[耗时] 图片:`、`模板准备`、`全图粗搜`、`ROI跟踪`、`ROI精搜`、脚本自动计算次数与平均。
 - 模式 6 的日志使用 `{DETECT}` / `{PREDICT}` 而不是 `{TRACK}` / `{SEARCH}`，所以 `Get-VideoStats` 的 TRACK/SEARCH 字段不适用于模式 6。
