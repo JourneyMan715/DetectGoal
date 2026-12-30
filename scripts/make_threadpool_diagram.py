@@ -184,7 +184,7 @@ def main():
         ("投递后台粗搜", "每 3/6/12 帧\n0.25× 全图\n跳点步长 2", AMBER),
         ("显示 / 等待", "主线程不阻塞\n继续显示画面\n按键退出", GREY),
         ("ROI 原图精搜", "全部参考×尺度\n线程池计算\n阈值 0.45", BLUE),
-        ("颜色 BC 准入", "≥ 0.60\n连续确认 2 次\n否则继续搜索", TEAL),
+        ("颜色 BC 准入", "≥ 0.60\n精搜确认 1 次\n否则继续搜索", TEAL),
         ("进入 TRACK", "记住 activeRef\n和 activeScale\n失败 3 次回 SEARCH", GREEN),
     ]
     bx, by, bw, bh, gap = 88, 935, 194, 150, 16
@@ -195,7 +195,7 @@ def main():
         bx += bw + gap
     text(d, (88, 1124), "后台粗搜：结果带帧号，最多落后 30 帧；收到的结果先做 ROI 精搜再计数。", font(19), MUTED)
     text(d, (88, 1162), "注意：SEARCH 全参考全尺度；只有进入 TRACK 后才会缩小搜索范围。", font(19), MUTED)
-    text(d, (88, 1204), "1 次 ROI 精搜失败 → 确认清零；连续 2 次成功 → 进入 TRACK。", font(19), MUTED)
+    text(d, (88, 1204), "1 次 ROI 精搜失败 → 确认清零；精搜成功 1 次 → 进入 TRACK。", font(19), MUTED)
 
     # TRACK 面板
     rrect(d, (1225, 820, 2340, 1290), 24, WHITE, (188, 228, 207), 2)
@@ -241,7 +241,7 @@ def main():
          font(19, True), RED)
 
     # 页脚
-    text(d, (80, 1312), "E19（BC开）：480 帧 / 20.1 s，41.9 ms/帧，TRACK=124；E21（BC关）：581 帧，TRACK=580（锁到背景）。",
+    text(d, (80, 1312), "E26（BC开，最新）：567 帧 / 20.0 s，35.3 ms/帧，TRACK=176；E21（BC关）：581 帧，TRACK=580（锁到背景）。",
          font(19), MUTED)
     text(d, (2320, 1312), "GoalDetect · 模式 5 测试版", font(18, True), TEAL, anchor="ra")
 

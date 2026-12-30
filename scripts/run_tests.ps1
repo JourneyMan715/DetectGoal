@@ -3,7 +3,7 @@
     编译并运行 GoalDetect 的实验，并把本次实验追加归档到 doc/test/。
 .DESCRIPTION
     - 每次运行给每个实验分配新的 E 编号（E 后面的数字全局递增）；旧记录、旧日志不覆盖。
-    - 完整运行：模式 1 图片、模式 2 跟踪、模式 2 全图搜索、模式 3/4 预留检查、模式 5（模式 2 的测试版）。
+    - 完整运行：模式 1 图片、模式 2 跟踪、模式 2 全图搜索、模式 3 预留检查、模式 4 卡尔曼、模式 5（模式 2 的测试版）。
     - 可用 -OnlyMode5 只运行模式 5，并追加一条记录。
     - 不写日期；日志文件名与编号对应（例如 E11_mode5.log）。
 .PARAMETER Seconds
@@ -168,7 +168,7 @@ function Add-Record {
             '',
             '- 编号规则：每次运行给每个实验分配新的 E 编号（E 后面的数字全局递增）；旧记录、旧日志不覆盖。',
             '- 不写日期；日志文件名与编号对应（例如 E11_mode5.log）。',
-            '- 完整运行：模式 1 图片、模式 2 跟踪、模式 2 全图搜索、模式 3/4 预留检查、模式 5（模式 2 的测试版）；-OnlyMode5 只运行模式 5。',
+            '- 完整运行：模式 1 图片、模式 2 跟踪、模式 2 全图搜索、模式 3 预留检查、模式 4 卡尔曼、模式 5（模式 2 的测试版）；-OnlyMode5 只运行模式 5。',
             '- 模式 5 是模式 2 的测试版（多参考 + 固定线程池 + 积分图复用 + TRACK 只搜当前参考/最近 3 尺度 + ROI 0.5×粗找→原图精找 + 颜色准入 + 后台粗搜 + 隔帧预测 + 帧率封顶），只用于对照。',
             '- 耗时来自程序输出：模板准备（一次）、全图粗搜（模式 5 为后台粗搜）、ROI 跟踪、ROI 精搜；平均为当次运行的均值。',
             '- 阈值和配置以当次运行的代码版本为准。',
@@ -223,9 +223,14 @@ if (-not $OnlyMode5 -and -not $OnlyMode6) {
     $r4 = Invoke-Case -Name ($id4 + '_mode3_reserved') -Arguments @('3') -RunSeconds 10
     Add-Record -Id $id4 -Exp '预留检查' -Mode '3' -Config '—' -RunSec $r4.Seconds -Frames '-' -MsPerFrame '-' -Timing '-' -Summary '视频找多参考（预留）' -LogFile (Split-Path $r4.Log -Leaf)
     $id5 = 'E' + $nextExperimentNumber; $nextExperimentNumber++
-    $r5 = Invoke-Case -Name ($id5 + '_mode4_reserved') -Arguments @('4') -RunSeconds 10
-    Add-Record -Id $id5 -Exp '预留检查' -Mode '4' -Config '—' -RunSec $r5.Seconds -Frames '-' -MsPerFrame '-' -Timing '-' -Summary '模式 2 + 卡尔曼（预留）' -LogFile (Split-Path $r5.Log -Leaf)
-    Write-Output "$id4 / $id5 checked"
+    $r5 = Invoke-Case -Name ($id5 + '_mode4') -Arguments @('4','cases/img/redcar_reference_01_01.png','cases/img/redcar_reference_01_02.png','cases/video/huanqiu_video01.mp4') -RunSeconds $Seconds -KillAfterTimeout
+    $v5 = Get-VideoStats -Log $r5.Log
+    $ms5 = '-'
+    if ($v5.Frames -gt 0) { $ms5 = [math]::Round($r5.Seconds * 1000 / $v5.Frames, 1) }
+    $sum5 = "TRACK=$($v5.Tracks)，SEARCH=$($v5.Searches)，跳过=$($v5.Skipped)，预测=$($v5.Predicts)，首次TRACK=帧$($v5.FirstTrack)"
+    Add-Record -Id $id5 -Exp '模式 4 卡尔曼' -Mode '4' -Config '红车参考 01_01 + 01_02 + huanqiu_video01.mp4' -RunSec $r5.Seconds `
+        -Frames $v5.Frames -MsPerFrame $ms5 -Timing (Format-VideoTiming $v5) -Summary $sum5 -LogFile (Split-Path $r5.Log -Leaf)
+    Write-Output "$id4 checked / $id5 mode4 done"
 }
 
 if (-not $OnlyMode6) {

@@ -1,4 +1,7 @@
 # This is a introduction to our selections and project
+
+当前版本：**V1.0（控制台基线，未包装 Qt）**。版本策略见 [版本管理](doc/process/版本管理.md)。
+
 ## 0.Introduction to the project
 配置：VSCode/VS2026 MSVC编译的OpenCV库  
 

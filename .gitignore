@@ -23,3 +23,16 @@ out/
 
 # 本机 CMake 配置（Qt/OpenCV/编译器路径每个人不一样，不要提交）
 CMakeUserPresets.json
+
+# 演示文稿属于发布物，不纳入代码版本库
+*.ppt
+*.pptx
+*.pptm
+*.pps
+*.ppsx
+~$*
+
+# 临时文件
+__pycache__/
+*.pyc
+.dsh-office-*/

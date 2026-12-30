@@ -14,6 +14,8 @@
 #include"optimize.cpp"
 
 #include"Karman_filter.hpp"
+#include"kalman_filter.hpp"
+#include"kalman_filter.cpp"
 
 #include"visualizer.hpp"
 #include"visualizer.cpp"

@@ -1,83 +1,85 @@
 # 项目文档
 
-本目录按类别归档项目文档；新增文档请放到对应分类目录下，并更新本索引。
+当前版本：**V1.0（控制台基线，未包装 Qt）**。版本策略见 [版本管理](process/版本管理.md)。
 
-## 分类
+本目录按类别归档当前文档。当前代码为 **模式 1–6**：
 
-| 分类 | 目录 | 内容 |
-|---|---|---|
-| 设计 | [design/](design/) | 技术方案、测试计划 |
-| 流程 | [process/](process/) | 团队工作流与报告计划、规范、代码量统计 |
-| 构建 | [build/](build/) | CMake 构建说明、本机 preset 示例、环境配置 |
-| 优化 | [optimization/](optimization/) | 优化说明（Fast* 函数、ROI 扩大策略等） |
-| 测试 | [test/](test/) | 测试记录（脚本自动生成） |
-| 汇报 | [presentation/](presentation/) | 当前进度 PPT（由 `scripts/make_ppt.py` 生成） |
-| Issue | [issues/](issues/) | 问题与改进建议的 issue 文档 |
-| 归档 | [legacy/](legacy/) | 已归档的 Visual Studio Open Folder 配置 |
+- 模式 1：图片找参考；
+- 模式 2：视频找单参考；
+- 模式 3：多参考（预留）；
+- 模式 4：模式 5 + 高阶卡尔曼滤波（实验版）；
+- 模式 5：模式 2 的测试版；
+- 模式 6：模式 5 + 多线程多目标（实验版）。
 
-## 文档列表
+模式 5、模式 6 是测试模式，不替代正式的模式 1/2。模式 7 已删除，旧测试 E22/E24 仅作为历史记录保留。核心算法为手写 NCC；OpenCV 当前用于图片/视频读取、显示和画框。
 
-> 版本说明：当前 `main.cpp` 为**模式 1–5 + 测试模式 6**（1 图片找参考、2 视频找单参考、3 多参考预留、4 卡尔曼预留、5 模式 2 的测试版、6 模式 5 + 多线程多目标）；模式 5 详见通俗版 §13，模式 6 详见通俗版 §14 和 [模式 6 说明](design/模式6说明.md)；请先读 [项目实现说明（通俗版）](design/当前技术路线-通俗版.md)。本目录中关于 11 模式完整实验版的详细文档（当前技术路线、主程序流程与架构、多参考模板判定策略、全图发现优化建议、相关 Issue 等）保留作开发过程记录，不再与当前 `main.cpp` 一一对应；旧 `main.cpp` 备份在 [doc/legacy/main_11modes.cpp](legacy/main_11modes.cpp)。
+## 当前文档
 
+### design/ 设计与实现
 
-### design/ 设计与测试
-
-- [技术方案](design/技术方案.md) — 约束、架构、数据结构、NCC/直方图/卡尔曼、Qt 界面、风险与前置整改
-- [测试计划](design/测试计划.md) — 测试层级、用例矩阵、指标、真值/结果格式、验收标准
-- [主程序流程与架构](design/主程序流程与架构.md) — main.cpp 的模式、流程、数据结构、函数索引、参数与审查要点
-- [多参考模板判定策略](design/多参考模板判定策略.md) — 同一目标多参考模板的候选生成与判定策略讨论（仍单目标）
-- [项目实现说明（通俗版）](design/当前技术路线-通俗版.md) — 先看这个：模式 1–5 + 测试模式 6 的项目故事（想法→功能→优化）、当前流程与报告/PPT 提纲
-- [模式 5 线程池运行说明](design/模式5线程池运行说明.md) — 固定 4 线程池、任务来源、SEARCH/TRACK 流程图与读图说明
-- [模式 5 NCC 加速来源说明](design/模式5_NCC加速来源说明.md) — 与滑动窗口 NCC 对比：哪些是搜索空间优化，哪些是积分图/并行/计时器
-- [模式 5 检测逻辑图](design/模式5检测逻辑图.png) — SEARCH / TRACK / 预测帧的判定流程与当前阈值
-- [模式 6 说明](design/模式6说明.md) — 多目标输入、每个目标组只保留最优目标、测试结果与当前限制
-- [多目标多线程任务图](design/多目标多线程任务图.png) — 模式 6 的多目标/后台发现/线程池任务关系图
-
-### process/ 流程与规范
-
-- [团队工作流与报告计划](process/团队工作流与报告计划.md) — 分工、两周半排期、Git 流程、报告章节与交付清单
-- [规范](process/规范.md) — 代码与目录约定
-- [代码量统计](process/代码量统计.md) — 代码量快照、统计口径和报告附录建议
-- [工作记录](process/工作记录.md) — 已完成的全部工作与改动时间线（每次改动后追加）
-
-### build/ 构建与环境
-
-- [CMake 构建说明](build/CMake构建说明.md) — 拉取后无需 `.sln`，VS/VS Code 使用 CMake 配置、运行的方法
-- [preparations.md](build/preparations.md) — 环境配置与前期准备
-- [CMakeUserPresets.example.json](build/CMakeUserPresets.example.json) — 本机 preset 示例（复制到项目根目录改名使用）
+- [项目实现说明（通俗版）](design/当前技术路线-通俗版.md) — 先看这个：用大白话说明当前模式、流程、优化、测试结果与限制。
+- [当前技术路线](design/当前技术路线.md) — 当前实现的技术路线与算法流程。
+- [主程序流程与架构](design/主程序流程与架构.md) — `main.cpp` 的模式、线程、状态机、函数与参数。
+- [技术方案](design/技术方案.md) — 约束、系统架构、核心算法、模式设计与后续计划。
+- [测试计划](design/测试计划.md) — 当前测试脚本、测试矩阵、指标、最新结果与待补测试。
+- [多参考模板判定策略](design/多参考模板判定策略.md) — 单目标多参考与多目标多参考的当前做法。
+- [模式 5 线程池运行说明](design/模式5线程池运行说明.md) — 固定线程池、任务来源与 SEARCH/TRACK 流程。
+- [模式 5 NCC 加速来源说明](design/模式5_NCC加速来源说明.md) — 搜索空间、积分图、线程池与 ROI 优化。
+- [模式 5 检测逻辑图](design/模式5检测逻辑图.png) — 当前阈值与判定分支。
+- [模式 4 说明](design/模式4说明.md) — 模式 5 + 四阶卡尔曼滤波、Lib 接口和 E36 测试
+- [卡尔曼调参教程](design/卡尔曼调参教程.md) — q/R 含义、调参顺序、现象速查和四阶状态注意事项
+- [模式 6 说明](design/模式6说明.md) — 多目标输入、每个目标组只保留一个最优目标、测试与限制。
+- [多目标多线程任务图](design/多目标多线程任务图.png) — 模式 6 的任务关系图。
 
 ### optimization/ 优化
 
-- [优化说明](optimization/优化说明.md) — 灰度转换 / 裁剪 / 颜色直方图的 fast 实现与实测数据、ROI 扩大策略
-- [全图发现优化建议（A2 / A3 / A4 / A5）](optimization/全图发现优化建议-A2A3A4A5.md) — 主参考粗筛、按需/降频、跳过稳定组、降低发现分辨率的实施建议（待评审）
+- [优化说明](optimization/优化说明.md) — 当前模式 5/6 的优化汇总；细节见模式 5 说明和两张图。
+
+### issues/ 当前问题
+
+- [当前已知问题](issues/当前已知问题.md) — 模式 5/6、预留模式和测试覆盖方面的当前限制。
+
+### process/ 流程与记录
+
+- [规范](process/规范.md) — 代码、文档、测试和归档约定。
+- [工作记录](process/工作记录.md) — 按条目追加的历史工作记录。
+- [代码量统计](process/代码量统计.md) — 当前代码量快照与统计口径。
+
+### build/ 构建与环境
+
+- [CMake 构建说明](build/CMake构建说明.md) — 当前 OpenCV/CMake 与脚本构建方式。
+- [环境配置](build/preparations.md) — 本机 MSVC/OpenCV 环境与命令行构建准备。
+- [CMakeUserPresets.example.json](build/CMakeUserPresets.example.json) — 本机 preset 示例。
 
 ### test/ 测试记录
 
-- [测试记录](test/测试记录.md) — 测试与耗时实验记录（按编号追加归档；E1–E5 为较早一批，E6–E11 为完整运行，E12 为模式 5 粗搜优化单测，E13/E14 为模式 5 多参考测试，E15/E16 为模式 5 速度优化测试，E17 为 PRED 框显示调整，E18 为高 NCC 颜色规则，E19–E21 为 BC 开关测试（E20 提前退出），E22/E24 为已删除模式 7 的历史测试记录，E23/E25 为模式 6 多目标测试，E26 为模式 5 回归测试；旧的 11 模式记录在 `legacy/old_test_records/`）
+- [测试记录](test/测试记录.md) — 按 E 编号追加的耗时与回归测试；每条记录对应 `test/logs/E<n>_*.log`。
+- 当前最新：E36（模式 4 当前运行记录）；E35（模式 2 当前运行记录）；
+- 完整运行目前包含模式 1、2、3/4 预留检查、5；模式 6 用 `-OnlyMode6` 单独运行；
+- [日志统计](test/日志统计.md) / [日志统计 CSV](test/日志统计.csv) — 由 `scripts/stat_logs.ps1` 汇总所有 E 日志。
+- 下次完整运行从 E37 开始。
 
-### scripts/ 辅助脚本
+### scripts/
 
-- [scripts/README.md](../scripts/README.md) — 测试脚本、代码量统计与 PPT 生成脚本的用法
+- [scripts/README.md](../scripts/README.md) — 编译测试、代码量统计、图示和 PPT 生成脚本的用法。
 
-### presentation/ 汇报材料
+### presentation/
 
-- [GoalDetect-进度汇报.pptx](presentation/GoalDetect-进度汇报.pptx) — 当前进度汇报（10 页；模式 3/4 明确标为预留/尚未实现；模式 5/6 为测试模式；耗时页使用最近完整运行 E6–E11；总结页当前到 E26；含演讲备注）
-- 生成方式：`python scripts/make_ppt.py`
-### issues/ 问题与改进
+- [GoalDetect-进度汇报.pptx](presentation/GoalDetect-进度汇报.pptx) — 当前进度汇报（10 页）。
+- 生成方式：`python scripts/make_ppt.py`。
+- [GoalDetect-项目背景与介绍.pptx](presentation/GoalDetect-项目背景与介绍.pptx) — 独立的 2 页项目背景/总体方案幻灯片（不改现有进度 PPT）。
+- 两页图片：[第 1 页](presentation/GoalDetect-项目背景与介绍_01.png)、[第 2 页](presentation/GoalDetect-项目背景与介绍_02.png)。
 
-- [Issue：目标丢失后的重捕策略与 NCC 阈值设置优化](issues/Issue-目标丢失与重捕优化.md)
-- [Issue：搜索卡顿与 NCC 开销记录](issues/Issue-搜索卡顿与NCC优化.md) — 实测数据、NCC 工作量估算、少搜几帧与优化方向（讨论中）
-- [Issue：全图多峰发现耗时优化与 NCC 算法升级](issues/Issue-全图多峰发现耗时优化.md) — 7 张 jpg 参考 1.8 s/次的原因、术语定义与 A/B/C 三类优化项（待评审）
+## 历史归档
 
-### legacy/ 归档
-
-- [legacy/README.md](legacy/README.md) — 已归档的 Visual Studio Open Folder 配置与跨 IDE/编译器配置约定
+- [legacy/README.md](legacy/README.md) — 旧 11 模式版本和旧测试的归档说明。
+- [legacy/old_docs/README.md](legacy/old_docs/README.md) — 重置前 11 模式/早期规划文档。
+- [legacy/main_11modes.cpp](legacy/main_11modes.cpp) — 旧 11 模式主程序备份。
+- [legacy/old_test_records/测试记录_11modes.md](legacy/old_test_records/测试记录_11modes.md) — 旧测试记录。
 
 ## 约定
 
-- 设计决策改变时同步更新本目录文档，并在提交信息中说明。
-- 报告内容从这些文档提取，实验数字必须能追溯到测试配置、数据与代码提交。
-- 本文档目录不修改现有源码；涉及代码整改的事项只作为排期任务记录。
-- **以后所有工作都要写文档并归类**：新文档放进对应分类目录（design / process / build / optimization / issues），并在本索引登记；
-- 每次改动（功能 / 修复 / 优化）完成后，在 [process/工作记录.md](process/工作记录.md) 追加一条记录。
-- 测试数据放 doc/test/（由 scripts/run_tests.ps1 生成）；代码量由 scripts/count_code.ps1 生成；辅助脚本统一放 scripts/。
+- 代码与文档以当前模式 1–6 为准；旧 11 模式内容只放在 `legacy/`。
+- 实验按 E 编号追加，不写日期；日志放 `doc/test/logs/`。
+- 每次功能、修复或优化完成后，在 [process/工作记录.md](process/工作记录.md) 追加记录。
+- 代码量由 `scripts/count_code.ps1` 生成；测试由 `scripts/run_tests.ps1` 归档。

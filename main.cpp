@@ -22,10 +22,17 @@
 #include <condition_variable>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <queue>
+#include <sstream>
+#include <streambuf>
 #include <string>
 #include <thread>
 #include <utility>
@@ -43,6 +50,152 @@ public:
     ~HighResolutionTimer(){ timeEndPeriod(1); }
 };
 #endif
+
+// 可选的检测视频输出：首次使用时创建 writer，结束时在析构/close 中释放。
+class OptionalVideoWriter {
+public:
+    bool open(const std::string& videoPath, int mode, bool enabled, double fps, const cv::Size& size){
+        this->enabled = enabled;
+        if (!enabled) return true;
+        if (fps <= 1.0) fps = 30.0;
+        std::error_code ec;
+        const std::filesystem::path outDir = std::filesystem::path("build") / "output";
+        std::filesystem::create_directories(outDir, ec);
+        const auto now = std::chrono::system_clock::now();
+        const std::time_t tt = std::chrono::system_clock::to_time_t(now);
+        std::tm tm{};
+#ifdef _WIN32
+        localtime_s(&tm, &tt);
+#else
+        localtime_r(&tt, &tm);
+#endif
+        std::ostringstream name;
+        name << "mode" << mode << "_" << std::put_time(&tm, "%Y%m%d_%H%M%S") << ".avi";
+        path = (outDir / name.str()).string();
+        writer.open(path, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'), fps, size);
+        if (!writer.isOpened()){
+            std::cerr << "无法创建检测视频: " << path << std::endl;
+            enabled = false;
+            return false;
+        }
+        std::cout << "检测视频将保存到: " << path << std::endl;
+        return true;
+    }
+    void write(const cv::Mat& frame){
+        if (enabled) writer.write(frame);
+    }
+    void close(){
+        if (writer.isOpened()) writer.release();
+        if (enabled && !path.empty()) std::cout << "检测视频已保存: " << path << std::endl;
+        enabled = false;
+    }
+    ~OptionalVideoWriter(){
+        if (writer.isOpened()) writer.release();
+    }
+    bool enabled = false;
+    std::string path;
+    cv::VideoWriter writer;
+};
+
+static bool AskSaveVideo(){
+    std::cout << "是否保存检测视频？(y/N): " << std::flush;
+    char ans = 'n';
+    if (std::cin >> ans) return ans == 'y' || ans == 'Y';
+    return false;
+}
+
+class TeeBuf : public std::streambuf {
+public:
+    TeeBuf(std::streambuf* a, std::streambuf* b) : a_(a), b_(b) {}
+protected:
+    int overflow(int c) override {
+        if (c == EOF) return traits_type::not_eof(c);
+        if (a_->sputc(static_cast<char>(c)) == EOF) return EOF;
+        if (b_->sputc(static_cast<char>(c)) == EOF) return EOF;
+        return c;
+    }
+    std::streamsize xsputn(const char* s, std::streamsize n) override {
+        const std::streamsize a = a_->sputn(s, n);
+        const std::streamsize b = b_->sputn(s, n);
+        return std::min(a, b);
+    }
+    int sync() override {
+        const int a = a_->pubsync();
+        const int b = b_->pubsync();
+        return (a == 0 && b == 0) ? 0 : -1;
+    }
+private:
+    std::streambuf* a_;
+    std::streambuf* b_;
+};
+
+// 可选：把当前运行的控制台输出写入临时日志，结束后交给 PowerShell 脚本归档。
+class RunLogRecorder {
+public:
+    explicit RunLogRecorder(bool enabled) : enabled_(enabled){
+        if (!enabled_) return;
+        std::error_code ec;
+        const std::filesystem::path outDir = std::filesystem::path("build");
+        std::filesystem::create_directories(outDir, ec);
+        const auto now = std::chrono::system_clock::now();
+        const std::time_t tt = std::chrono::system_clock::to_time_t(now);
+        std::tm tm{};
+#ifdef _WIN32
+        localtime_s(&tm, &tt);
+#else
+        localtime_r(&tt, &tm);
+#endif
+        std::ostringstream name;
+        name << "run_" << std::put_time(&tm, "%Y%m%d_%H%M%S") << ".log";
+        path_ = (outDir / name.str()).string();
+        file_.open(path_, std::ios::out | std::ios::trunc);
+        if (!file_){
+            std::cerr << "无法创建实验日志: " << path_ << std::endl;
+            enabled_ = false;
+            return;
+        }
+        oldCout_ = std::cout.rdbuf();
+        tee_ = std::make_unique<TeeBuf>(oldCout_, file_.rdbuf());
+        std::cout.rdbuf(tee_.get());
+        start_ = std::chrono::steady_clock::now();
+        runStart_ = start_;
+    }
+    void setMode(int mode){ mode_ = mode; }
+    void startRunClock(){ runStart_ = std::chrono::steady_clock::now(); }
+    ~RunLogRecorder(){ finish(); }
+private:
+    void finish(){
+        if (!enabled_) return;
+        const auto end = std::chrono::steady_clock::now();
+        const double seconds = std::chrono::duration<double>(end - runStart_).count();
+        std::cout.rdbuf(oldCout_);
+        file_.flush();
+        file_.close();
+        enabled_ = false;
+        if (mode_ < 1 || mode_ > 6){
+            std::error_code ec;
+            std::filesystem::remove(path_, ec);
+            return;
+        }
+        std::ostringstream cmd;
+        cmd << "powershell.exe -NoProfile -ExecutionPolicy Bypass "
+            << "-File scripts\\record_current_run.ps1 -LogPath \"" << path_
+            << "\" -Mode " << mode_ << " -RunSeconds " << std::fixed << std::setprecision(1) << seconds;
+        std::cout << "正在记录本次实验数据..." << std::endl;
+        const int rc = std::system(cmd.str().c_str());
+        if (rc != 0){
+            std::cerr << "实验数据记录失败，临时日志保留: " << path_ << std::endl;
+        }
+    }
+    bool enabled_ = false;
+    int mode_ = -1;
+    std::ofstream file_;
+    std::string path_;
+    std::streambuf* oldCout_ = nullptr;
+    std::unique_ptr<TeeBuf> tee_;
+    std::chrono::steady_clock::time_point start_;
+    std::chrono::steady_clock::time_point runStart_;
+};
 
 // 固定线程池：搜索时复用这些线程，避免每帧/每次搜索都新建线程
 class ThreadPool {
@@ -482,7 +635,7 @@ static double HistBcForBoxFromColor(const ColorImage& frameColor, const ResultDa
 //   TRACK ：用「上一帧中心 + 速度」预测位置，只在 ROI 内做多尺度 NCC；
 //           连续丢失若干帧后回到 SEARCH
 // ============================================================================
-static int RunVideoSingleRef(const std::string& videoPath, const std::string& tmplPath){
+static int RunVideoSingleRef(const std::string& videoPath, const std::string& tmplPath, bool saveVideo){
     cv::VideoCapture cap(videoPath);
     if (!cap.isOpened()){
         std::cerr << "无法打开视频: " << videoPath << std::endl;
@@ -538,6 +691,12 @@ static int RunVideoSingleRef(const std::string& videoPath, const std::string& tm
     std::cout << "参考模板: " << tmplPath << " (" << tmplMat.cols << "x" << tmplMat.rows << ")" << std::endl;
     std::cout << "    [耗时] 模板准备=" << tplMs << " ms（" << tmplScales.size()
               << " 个正常模板 + " << tmplCoarseScales.size() << " 个粗搜模板）" << std::endl;
+
+    const double srcFpsRaw = cap.get(cv::CAP_PROP_FPS);
+    const double srcFps = (srcFpsRaw > 1.0) ? srcFpsRaw : 30.0;
+    OptionalVideoWriter videoOut;
+    videoOut.open(videoPath, 2, saveVideo, srcFps, cv::Size(static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH)),
+                                                            static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT))));
 
     enum class State { SEARCH, TRACK };
     State state = State::SEARCH;
@@ -741,12 +900,14 @@ static int RunVideoSingleRef(const std::string& videoPath, const std::string& tm
 
         cv::Mat vis = frame.clone();
         DrawResult(vis, out);
+        videoOut.write(vis);
         cv::imshow("Mode 2 - single ref (NCC + ROI + velocity)", vis);
         const int key = cv::waitKey(1);
         if (key == 27 || key == 'q' || key == 'Q') break;
         ++frameIndex;
     }
 
+    videoOut.close();
     for (size_t i = 0; i < tmplScales.size(); ++i) ReleaseGray(tmplScales[i]);
     for (size_t i = 0; i < tmplCoarseScales.size(); ++i) ReleaseGray(tmplCoarseScales[i]);
     cv::destroyAllWindows();
@@ -764,7 +925,7 @@ static int RunVideoSingleRef(const std::string& videoPath, const std::string& tm
 //   4) 每帧按源视频 FPS 封顶 30 fps（处理得比 30 fps 快时等待）。
 // ============================================================================
 static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector<std::string>& tmplPaths,
-                                 bool useBcConfirm){
+                                 bool useBcConfirm, bool saveVideo, bool useKalman){
     cv::VideoCapture cap(videoPath);
     if (!cap.isOpened()){
         std::cerr << "无法打开视频: " << videoPath << std::endl;
@@ -781,7 +942,7 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
     const double kHistAdmitTau  = 0.60;    // 颜色准入阈值（进 TRACK）
     const double kHistExitTau   = 0.55;    // 颜色退出阈值（留在 TRACK）
     const double kNccHighBcTau  = 0.70;    // TRACK 中 NCC 达到该值时，BC 改用准入门槛
-    const int    kConfirmFrames = 1;       // SEARCH 连续确认次数
+    const int    kConfirmFrames = 2;       // SEARCH 连续确认次数
     const int    kMaxMissFrames = 3;       // TRACK 连续检测失败次数 -> SEARCH
     const double kSearchScale   = 0.25;    // 后台全图粗搜降采样倍数
     const double kSearchTau     = 0.35;    // 后台粗搜候选阈值
@@ -851,9 +1012,23 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
     const double paceFps = (srcFps > 1.0) ? std::min(srcFps, kPaceMaxFps) : kPaceMaxFps;
     const double paceMs = 1000.0 / paceFps;
 
-    std::cout << "---- 模式 5: 模式 2 的测试版（多参考 + 后台粗搜等，实验版）----" << std::endl;
-    std::cout << "说明：模式 5 是模式 2 的测试版；模式 2 保持不变，用于对照实验。" << std::endl;
-    std::cout << "特性：多参考 + 颜色确认开关 + 后台粗搜(0.25×、固定线程池、跳点) + TRACK 只搜当前参考/尺度 + ROI 先 0.5× 粗找再原图精找 + 隔帧检测/预测 + 帧率封顶(<=30 fps)" << std::endl;
+    const std::string modeTag = useKalman ? "模式4" : "模式5";
+    OptionalVideoWriter videoOut;
+    videoOut.open(videoPath, useKalman ? 4 : 5, saveVideo, paceFps,
+                  cv::Size(static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH)),
+                           static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT))));
+
+    std::cout << "---- " << (useKalman
+        ? "模式 4: 模式 5 + 高阶卡尔曼滤波（实验版）"
+        : "模式 5: 模式 2 的测试版（多参考 + 后台粗搜等，实验版）") << "----" << std::endl;
+    if (useKalman){
+        std::cout << "说明：模式 4 在模式 5 的多参考/BC/线程池/ROI 基础上加入四阶卡尔曼滤波，"
+                  << "状态为 [位置, 速度, 加速度, 加加速度]。" << std::endl;
+    } else {
+        std::cout << "说明：模式 5 是模式 2 的测试版；模式 2 保持不变，用于对照实验。" << std::endl;
+    }
+    std::cout << "特性：" << (useKalman ? "四阶卡尔曼滤波 + " : "")
+              << "多参考 + 颜色确认开关 + 后台粗搜(0.25×、固定线程池、跳点) + TRACK 只搜当前参考/尺度 + ROI 先 0.5× 粗找再原图精找 + 隔帧检测/预测 + 帧率封顶(<=30 fps)" << std::endl;
     std::cout << "视频: " << videoPath << std::endl;
     std::cout << "参考模板: " << tmplPaths.size() << " 张（同一目标）" << std::endl;
     for (size_t ref = 0; ref < tmplPaths.size(); ++ref){
@@ -864,24 +1039,24 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
               << " 个正常模板 + " << tmplHalfScales.size() << " 个半分辨模板 + "
               << tmplSearchScales.size() << " 个后台粗搜模板，来自 " << tmplPaths.size()
               << " 张参考）" << std::endl;
-    std::cout << "    [模式5] BC 颜色确认: " << (useBcConfirm ? "开" : "关") << std::endl;
+    std::cout << "    [" << modeTag << "] BC 颜色确认: " << (useBcConfirm ? "开" : "关") << std::endl;
     if (useBcConfirm){
-        std::cout << "    [模式5] NCC: 跟踪=" << kNccTauTrack << " 精搜确认=" << kNccTauAcquire
+        std::cout << "    [" << modeTag << "] NCC: 跟踪=" << kNccTauTrack << " 精搜确认=" << kNccTauAcquire
                   << "；颜色 BC: 准入=" << kHistAdmitTau << " 退出=" << kHistExitTau
                   << "（多参考取最高 BC）" << std::endl;
-        std::cout << "    [模式5] TRACK 颜色规则: NCC≥" << kNccHighBcTau
+        std::cout << "    [" << modeTag << "] TRACK 颜色规则: NCC≥" << kNccHighBcTau
                   << " 时要求 BC≥" << kHistAdmitTau << "；否则 BC≥" << kHistExitTau << std::endl;
     } else {
-        std::cout << "    [模式5] NCC: 跟踪=" << kNccTauTrack << " 精搜确认=" << kNccTauAcquire
+        std::cout << "    [" << modeTag << "] NCC: 跟踪=" << kNccTauTrack << " 精搜确认=" << kNccTauAcquire
                   << "；颜色 BC 只作为开关关闭，本次不计算 BC" << std::endl;
     }
-    std::cout << "    [模式5] 后台粗搜: " << kSearchScale << "x，粗搜阈值=" << kSearchTau
+    std::cout << "    [" << modeTag << "] 后台粗搜: " << kSearchScale << "x，粗搜阈值=" << kSearchTau
               << "，跳点步长=" << kSearchStride << "，固定线程池并行"
               << "；结果年龄上限=" << kBgMaxAge << " 帧；检测间隔=" << kDetectEvery << " 帧" << std::endl;
-    std::cout << "    [模式5] TRACK: 只用上次命中的参考 + 最近 " << kTrackScaleCount
+    std::cout << "    [" << modeTag << "] TRACK: 只用上次命中的参考 + 最近 " << kTrackScaleCount
               << " 个尺度；ROI 先 " << kRoiHalfScale << "x 粗找再回原图精找；固定线程池="
               << kSearchThreads << " 线程" << std::endl;
-    std::cout << "    [模式5] 帧率目标=" << paceFps << " fps（源=" << srcFps
+    std::cout << "    [" << modeTag << "] 帧率目标=" << paceFps << " fps（源=" << srcFps
               << "，封顶=" << kPaceMaxFps << "）" << std::endl;
 
     enum class State { SEARCH, TRACK };
@@ -891,6 +1066,8 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
     double lastCx = 0.0, lastCy = 0.0;
     double velX = 0.0, velY = 0.0;
     bool haveVelocity = false;
+    HighOrderKalman2D kalman;
+    bool kalmanReady = false;
     int margin = kRoiMargin;
     int lostCount = 0;
     int confirmCount = 0;
@@ -1006,6 +1183,9 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
 
         BgResult bgRes;
         const bool haveBg = RefreshBgResult(bgRes);
+        if (useKalman && state == State::TRACK && kalmanReady){
+            kalman.Predict(1.0);
+        }
 
         if (state == State::SEARCH){
             if (haveBg){
@@ -1075,6 +1255,10 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
                         searchInterval = kSearchEvery;
                         nextDetectFrame = frameIndex + kDetectEvery;
                         lastDetectFrame = frameIndex;
+                        if (useKalman){
+                            kalman.Init(lastCx, lastCy);
+                            kalmanReady = true;
+                        }
                     } else {
                         nextSearchFrame = frameIndex + searchInterval;
                     }
@@ -1105,10 +1289,17 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
 
                 const int elapsedSinceDetect = std::max(1, frameIndex - lastDetectFrame);
                 ResultData predictedCenter = prevResult;
-                predictedCenter.x = static_cast<int>(std::lround(
-                    lastCx + velX * elapsedSinceDetect - prevResult.wth * 0.5));
-                predictedCenter.y = static_cast<int>(std::lround(
-                    lastCy + velY * elapsedSinceDetect - prevResult.hgth * 0.5));
+                if (useKalman && kalmanReady){
+                    predictedCenter.x = static_cast<int>(std::lround(
+                        kalman.PositionX() - prevResult.wth * 0.5));
+                    predictedCenter.y = static_cast<int>(std::lround(
+                        kalman.PositionY() - prevResult.hgth * 0.5));
+                } else {
+                    predictedCenter.x = static_cast<int>(std::lround(
+                        lastCx + velX * elapsedSinceDetect - prevResult.wth * 0.5));
+                    predictedCenter.y = static_cast<int>(std::lround(
+                        lastCy + velY * elapsedSinceDetect - prevResult.hgth * 0.5));
+                }
 
                 int rx, ry, rw, rh;
                 bool tried = false;
@@ -1181,7 +1372,12 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
                     const double cx = out.x + out.wth * 0.5;
                     const double cy = out.y + out.hgth * 0.5;
                     const int detectGap = std::max(1, frameIndex - lastDetectFrame);
-                    if (haveVelocity){
+                    if (useKalman && kalmanReady){
+                        kalman.Update(cx, cy);
+                        velX = kalman.VelocityX();
+                        velY = kalman.VelocityY();
+                        haveVelocity = true;
+                    } else if (haveVelocity){
                         const double measuredVx = (cx - lastCx) / detectGap;
                         const double measuredVy = (cy - lastCy) / detectGap;
                         velX = kVelocityAlpha * measuredVx + (1.0 - kVelocityAlpha) * velX;
@@ -1214,6 +1410,7 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
                         velX = 0.0;
                         velY = 0.0;
                         haveVelocity = false;
+                        kalmanReady = false;
                         activeRef = -1;
                         activeScale = 1.0;
                         searchInterval = kSearchEvery;
@@ -1222,9 +1419,16 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
                 }
             } else {
                 didPredict = true;
-                // 预测帧的 PRED 框直接显示上一次 NCC 命中的框（不按速度外推）；
-                // 速度预测仍用于检测帧选择 ROI 中心。
-                predicted = prevResult;
+                if (useKalman && kalmanReady){
+                    predicted = prevResult;
+                    predicted.x = static_cast<int>(std::lround(
+                        kalman.PositionX() - prevResult.wth * 0.5));
+                    predicted.y = static_cast<int>(std::lround(
+                        kalman.PositionY() - prevResult.hgth * 0.5));
+                } else {
+                    // 模式 5：预测帧的 PRED 框直接显示上一次 NCC 命中的框。
+                    predicted = prevResult;
+                }
             }
         }
 
@@ -1266,6 +1470,7 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
         } else {
             DrawResult(vis, out);
         }
+        videoOut.write(vis);
         cv::imshow("Mode 5 - mode2 test (color + async + interleave)", vis);
 
         // ---- 帧率封顶：处理得比目标快时，等到下一帧时间 ----
@@ -1284,6 +1489,7 @@ static int RunVideoSingleRefTest(const std::string& videoPath, const std::vector
     bgCv.notify_all();
     bgWorker.join();
 
+    videoOut.close();
     for (size_t i = 0; i < tmplScales.size(); ++i) ReleaseGray(tmplScales[i]);
     for (size_t i = 0; i < tmplHalfScales.size(); ++i) ReleaseGray(tmplHalfScales[i]);
     for (size_t i = 0; i < tmplSearchScales.size(); ++i) ReleaseGray(tmplSearchScales[i]);
@@ -1503,7 +1709,7 @@ static std::vector<MultiTargetCand> FindMultiPeaksPool(
 
 static int RunVideoMultiTargetTest(const std::string& videoPath,
                                    const std::vector<std::vector<std::string>>& refGroups,
-                                   bool useBcConfirm){
+                                   bool useBcConfirm, bool saveVideo){
     cv::VideoCapture cap(videoPath);
     if (!cap.isOpened()){
         std::cerr << "无法打开视频: " << videoPath << std::endl;
@@ -1608,6 +1814,11 @@ static int RunVideoMultiTargetTest(const std::string& videoPath,
     const double srcFps = cap.get(cv::CAP_PROP_FPS);
     const double paceFps = (srcFps > 1.0) ? std::min(srcFps, kPaceMaxFps) : kPaceMaxFps;
     const double paceMs = 1000.0 / paceFps;
+
+    OptionalVideoWriter videoOut;
+    videoOut.open(videoPath, 6, saveVideo, paceFps,
+                  cv::Size(static_cast<int>(cap.get(cv::CAP_PROP_FRAME_WIDTH)),
+                           static_cast<int>(cap.get(cv::CAP_PROP_FRAME_HEIGHT))));
 
     std::cout << "---- 模式 6: 模式 5 + 多线程多目标（多目标实验版）----" << std::endl;
     std::cout << "说明：模式 6 是实验版；多峰/多目标核心移植自旧多目标引擎，"
@@ -2044,6 +2255,7 @@ static int RunVideoMultiTargetTest(const std::string& videoPath,
         cv::putText(vis, "Targets=" + std::to_string(targets.size()),
                     cv::Point(10, 26), cv::FONT_HERSHEY_SIMPLEX, 0.7,
                     cv::Scalar(0, 255, 0), 2);
+        videoOut.write(vis);
         cv::imshow("Mode 6 - mode5 + multi-target", vis);
 
         ReleaseColor(frameColor);
@@ -2064,6 +2276,7 @@ static int RunVideoMultiTargetTest(const std::string& videoPath,
     bgCv.notify_all();
     if (bgWorker.joinable()) bgWorker.join();
 
+    videoOut.close();
     for (int g = 0; g < groupCount; ++g){
         RefGroup& grp = groups[static_cast<size_t>(g)];
         for (size_t i = 0; i < grp.scales.size(); ++i) ReleaseGray(grp.scales[i]);
@@ -2083,20 +2296,12 @@ static int RunVideoMultiRefReserved(){
     return 0;
 }
 
-// ============================================================================
-// 模式 4：模式 2 + 卡尔曼滤波（预留）
-// ============================================================================
-static int RunVideoKalmanReserved(){
-    std::cout << "模式 4（视频找单参考 + 卡尔曼滤波）尚未实现（预留）" << std::endl;
-    return 0;
-}
-
 static void PrintMenu(){
     std::cout << "========== GoalDetect ==========\n"
               << " 1. 图片找参考\n"
               << " 2. 视频找单参考（NCC + ROI + 速度预测）\n"
               << " 3. 视频找多参考（预留）\n"
-              << " 4. 视频找单参考 + 卡尔曼滤波（预留）\n"
+              << " 4. 模式 5 + 高阶卡尔曼滤波（实验版）\n"
               << " 5. 模式 2 的测试版（多参考 + 后台粗搜 + 隔帧预测 + 帧率封顶）\n"
               << " 6. 模式 5 + 多线程多目标（多目标实验版；每个目标一组参考）\n"
               << " 0. 退出\n"
@@ -2107,6 +2312,31 @@ int main(int argc, char** argv){
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);   // 让终端正确显示 UTF-8 输出
 #endif
+    bool recordData = false;
+    std::vector<char*> filteredArgs;
+    filteredArgs.reserve(static_cast<size_t>(argc));
+    filteredArgs.push_back(argv[0]);
+    for (int i = 1; i < argc; ++i){
+        const std::string arg = argv[i];
+        if (arg == "--record-data"){
+            recordData = true;
+            continue;
+        }
+        filteredArgs.push_back(argv[i]);
+    }
+    argv = filteredArgs.data();
+    argc = static_cast<int>(filteredArgs.size());
+
+    if (!recordData && argc == 1){
+        std::cout << "是否记录实验数据？(y/N): " << std::flush;
+        char ans = 'n';
+        if (std::cin >> ans && (ans == 'y' || ans == 'Y')){
+            recordData = true;
+        }
+    }
+
+    RunLogRecorder recorder(recordData);
+
     int mode = -1;
     if (argc > 1){
         mode = std::atoi(argv[1]);
@@ -2114,6 +2344,8 @@ int main(int argc, char** argv){
         PrintMenu();
         if (!(std::cin >> mode)) return 1;
     }
+    recorder.setMode(mode);
+    recorder.startRunClock();
 
     switch (mode){
         case 1: {
@@ -2139,12 +2371,21 @@ int main(int argc, char** argv){
             return RunImageMode(target, tmpl);
         }
         case 2: {
-            // 命令行：main.exe 2 <参考图> <视频>
+            // 命令行：main.exe 2 [--save-video|--no-save-video] <参考图> <视频>
+            // 菜单：逐个选择参考图、视频，再询问是否保存检测视频。
             std::string tmpl, video;
-            if (argc > 3){
-                tmpl = argv[2];
+            bool saveVideo = false;
+            std::vector<std::string> pos;
+            for (int i = 2; i < argc - 1; ++i){
+                const std::string arg = argv[i];
+                if (arg == "--save-video"){ saveVideo = true; continue; }
+                if (arg == "--no-save-video"){ saveVideo = false; continue; }
+                pos.push_back(arg);
+            }
+            if (!pos.empty() && argc > 3){
+                tmpl = pos[0];
                 video = argv[argc - 1];
-                if (argc > 4){
+                if (pos.size() > 1){
                     std::cout << "提示：模式 2 只使用第一个参考图: " << tmpl << std::endl;
                 }
             } else {
@@ -2160,15 +2401,18 @@ int main(int argc, char** argv){
                     std::cout << "未选择视频文件，已取消" << std::endl;
                     return 1;
                 }
+                saveVideo = AskSaveVideo();
             }
-            return RunVideoSingleRef(video, tmpl);
+            return RunVideoSingleRef(video, tmpl, saveVideo);
         }
+        case 4:
         case 5: {
-            // 命令行：main.exe 5 [--bc|--no-bc] <参考图1> [参考图2 ...] <视频>
-            // BC 颜色确认默认开；--no-bc 关闭，--bc 打开。
+            // 命令行：main.exe 4/5 [--bc|--no-bc] <参考图1> [参考图2 ...] <视频>
+            // 模式 4 在模式 5 基础上使用四阶卡尔曼滤波；模式 5 是普通测试版。
             std::vector<std::string> refs;
             std::string video;
             bool useBcConfirm = true;
+            bool saveVideo = false;
             if (argc > 3){
                 for (int i = 2; i < argc - 1; ++i){
                     const std::string arg = argv[i];
@@ -2178,6 +2422,14 @@ int main(int argc, char** argv){
                     }
                     if (arg == "--bc"){
                         useBcConfirm = true;
+                        continue;
+                    }
+                    if (arg == "--save-video"){
+                        saveVideo = true;
+                        continue;
+                    }
+                    if (arg == "--no-save-video"){
+                        saveVideo = false;
                         continue;
                     }
                     refs.push_back(arg);
@@ -2203,8 +2455,9 @@ int main(int argc, char** argv){
                 std::cout << "是否启用 BC 颜色确认？(Y/n): " << std::flush;
                 char ans = 'y';
                 if (std::cin >> ans) useBcConfirm = !(ans == 'n' || ans == 'N');
+                saveVideo = AskSaveVideo();
             }
-            return RunVideoSingleRefTest(video, refs, useBcConfirm);
+            return RunVideoSingleRefTest(video, refs, useBcConfirm, saveVideo, mode == 4);
         }
         case 6: {
             // 命令行：main.exe 6 [--bc|--no-bc] <目标1参考...> [-- <目标2参考...> ...] <视频>
@@ -2212,6 +2465,7 @@ int main(int argc, char** argv){
             std::vector<std::vector<std::string>> refGroups;
             std::string video;
             bool useBcConfirm = true;
+            bool saveVideo = false;
             if (argc > 3){
                 std::vector<std::string> cur;
                 for (int i = 2; i < argc - 1; ++i){
@@ -2222,6 +2476,14 @@ int main(int argc, char** argv){
                     }
                     if (arg == "--no-bc"){
                         useBcConfirm = false;
+                        continue;
+                    }
+                    if (arg == "--save-video"){
+                        saveVideo = true;
+                        continue;
+                    }
+                    if (arg == "--no-save-video"){
+                        saveVideo = false;
                         continue;
                     }
                     if (arg == "--"){
@@ -2289,6 +2551,7 @@ int main(int argc, char** argv){
                 std::cout << "是否启用 BC 颜色确认？(Y/n): " << std::flush;
                 char ans = 'y';
                 if (std::cin >> ans) useBcConfirm = !(ans == 'n' || ans == 'N');
+                saveVideo = AskSaveVideo();
             }
             if (refGroups.size() > 4){
                 std::cout << "最多同时跟踪 4 个目标，只使用前 4 个目标组" << std::endl;
@@ -2301,10 +2564,9 @@ int main(int argc, char** argv){
                     refGroups[g].resize(6);
                 }
             }
-            return RunVideoMultiTargetTest(video, refGroups, useBcConfirm);
+            return RunVideoMultiTargetTest(video, refGroups, useBcConfirm, saveVideo);
         }
         case 3: return RunVideoMultiRefReserved();
-        case 4: return RunVideoKalmanReserved();
         case 0: return 0;
         default:
             std::cout << "无效模式: " << mode << std::endl;

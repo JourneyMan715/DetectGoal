@@ -4,9 +4,12 @@
 
 | 脚本 | 作用 |
 |---|---|
-| `run_tests.ps1` | 编译 `main.cpp` → `build/gd_test.exe`；每次运行给每个实验分配新的 E 编号（全局递增，不覆盖旧记录）：图片、模式 2 跟踪/全图搜索、模式 3/4 预留、模式 5 测试版；可用 `-OnlyMode6` 单独跑模式 6；日志写 `doc/test/logs/`，汇总追加 `doc/test/测试记录.md` |
+| `run_tests.ps1` | 编译 `main.cpp` → `build/gd_test.exe`；每次运行给每个实验分配新的 E 编号（全局递增，不覆盖旧记录）：图片、模式 2 跟踪/全图搜索、模式 3 预留、模式 4 卡尔曼、模式 5 测试版；可用 `-OnlyMode6` 单独跑模式 6；日志写 `doc/test/logs/`，汇总追加 `doc/test/测试记录.md` |
 | `count_code.ps1` | 统计 `main.cpp`、`Lib/`、`test_funcs/` 的物理行与代码行，生成 `doc/process/代码量统计.md` |
+| `record_current_run.ps1` | 接收程序当前运行的临时日志，自动分配 E 编号、移动日志并追加测试记录 |
+| `stat_logs.ps1` | 扫描 `doc/test/logs/E*_mode*.log`，生成 `doc/test/日志统计.md` 和 `日志统计.csv` |
 | `make_ppt.py` | 用 `python-pptx` 生成当前进度汇报 PPT：`doc/presentation/GoalDetect-进度汇报.pptx`（10 页，含备注和耗时柱状图） |
+| `make_intro_slides.py` | 生成独立的 2 页项目背景/项目总体方案幻灯片：`doc/presentation/GoalDetect-项目背景与介绍.pptx`；不改现有进度 PPT |
 | `make_threadpool_diagram.py` | 用 Pillow 生成模式 5 线程池与运行流程图：`doc/design/模式5线程池运行图.png` |
 | `make_ncc_speed_diagram.py` | 用 Pillow 生成模式 5 与滑动窗口 NCC 的加速来源图：`doc/design/模式5_NCC加速来源图.png` |
 | `make_detection_logic_diagram.py` | 用 Pillow 生成模式 5 检测逻辑流程图：`doc/design/模式5检测逻辑图.png` |
@@ -23,10 +26,11 @@ powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1 -SkipBuild   # �
 powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1 -OnlyMode5 -Seconds 12  # 只跑模式 5 并追加一条记录
 powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1 -OnlyMode6 -Seconds 20  # 只跑模式 6
 powershell -ExecutionPolicy Bypass -File scripts\count_code.ps1
+powershell -ExecutionPolicy Bypass -File scripts\stat_logs.ps1
 ```
 
 - `run_tests.ps1` 的 `-Seconds` 默认 20：模式 2 的两个耗时实验和模式 5 各跑 `-Seconds` 秒；
-- 每次运行都会追加新的 E 编号（当前到 E26，下一次完整运行就是 E27–E32；模式 6 用 `-OnlyMode6` 单独追加），不再覆盖 `doc/test/测试记录.md`；
+- 每次运行都会追加新的 E 编号（当前到 E36，下一次完整运行就是 E37–E42；模式 6 用 `-OnlyMode6` 单独追加），不再覆盖 `doc/test/测试记录.md`；
 - 原始日志在 `doc/test/logs/`，汇总在 `doc/test/测试记录.md`（按编号追加归档，不写日期；旧记录在 `doc/legacy/old_test_records/`）；
 - 耗时行由程序输出：`[耗时] 图片:`、`模板准备`、`全图粗搜`、`ROI跟踪`、`ROI精搜`、脚本自动计算次数与平均。
 - 模式 6 的日志使用 `{DETECT}` / `{PREDICT}` 而不是 `{TRACK}` / `{SEARCH}`，所以 `Get-VideoStats` 的 TRACK/SEARCH 字段不适用于模式 6。
@@ -38,7 +42,7 @@ python scripts/make_ppt.py
 ```
 
 需要 `python-pptx`（本机可用 DSH 自带的 Python，已安装 python-pptx）。
-输出：`doc/presentation/GoalDetect-进度汇报.pptx`（当前进度版；模式 3/4 在 PPT 中明确标为预留/未实现）。
+输出：`doc/presentation/GoalDetect-进度汇报.pptx`（当前进度版；模式 3 在 PPT 中明确标为预留/未实现）。
 
 ## 生成模式 5 线程池图
 
