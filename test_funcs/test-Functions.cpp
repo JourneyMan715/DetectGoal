@@ -20,11 +20,11 @@ int main() {
 	ColorImage color_frame_present=convert_to_color(src_test_frame);//视频当前帧转化成灰度图数据并缩放
 	GrayImage c=convert_to_gray(src_test_frame);
 
-	long int hist[RGB_SIZE],hist1[RGB_SIZE];
+	long int hist[HSV_SIZE],hist1[HSV_SIZE];
 	ColorStac(color_frame_present_1,hist);
 	ColorStac(color_frame_present,hist1);
 	
-	for(int i=0;i<RGB_SIZE;i++){
+	for(int i=0;i<HSV_SIZE;i++){
 		cout<<i<<": "<<hist[i]<<"  "<<hist1[i]<<endl;//颜色统计测试
 	}
 

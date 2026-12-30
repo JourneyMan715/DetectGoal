@@ -1,5 +1,6 @@
 #include "convert_to_gray.hpp"
 
+#include<algorithm>
 #include<cmath>
 #include<cstring>
 
@@ -160,56 +161,67 @@ GrayImage ResizeGrayImage(const GrayImage& src,double scale){
 
 
 
+// BGR(0..255) -> HSV：H=0..359，S=0..255，V=0..255。
+void BgrToHsv(unsigned char b,unsigned char g,unsigned char r,int& h,int& s,int& v){
+    const double bf = static_cast<double>(b) / 255.0;
+    const double gf = static_cast<double>(g) / 255.0;
+    const double rf = static_cast<double>(r) / 255.0;
+    const double maxv = std::max(bf, std::max(gf, rf));
+    const double minv = std::min(bf, std::min(gf, rf));
+    const double delta = maxv - minv;
+
+    v = static_cast<int>(std::lround(maxv * 255.0));
+    s = (maxv <= 1e-12) ? 0 : static_cast<int>(std::lround(delta / maxv * 255.0));
+
+    double hue = 0.0;
+    if (delta > 1e-12){
+        if (maxv == rf){
+            hue = 60.0 * ((gf - bf) / delta);
+        } else if (maxv == gf){
+            hue = 60.0 * ((bf - rf) / delta + 2.0);
+        } else {
+            hue = 60.0 * ((rf - gf) / delta + 4.0);
+        }
+    }
+    if (hue < 0.0) hue += 360.0;
+    if (hue >= 360.0) hue -= 360.0;
+    h = static_cast<int>(std::lround(hue));
+    if (h < 0) h = 0;
+    if (h >= 360) h = 359;
+}
+
+// HSV 的 H/S 二维直方图；V 不参与，避免亮度/曝光变化迁移直方图。
 void ColorStac(const ColorImage& src,long int* hist){
-    for (int i = 0; i < RGB_SIZE; ++i) hist[i] = 0;
+    for (int i = 0; i < HSV_SIZE; ++i) hist[i] = 0;
     if (src.BGR_data == nullptr || src.total_pixel <= 0) return;
 
     const unsigned char* p = src.BGR_data;
     const long int n = src.total_pixel;
     for (long int i = 0; i < n; ++i){
-        const int b_bin = static_cast<int>(p[0]) >> BIN_SHIFT;
-        const int g_bin = static_cast<int>(p[1]) >> BIN_SHIFT;
-        const int r_bin = static_cast<int>(p[2]) >> BIN_SHIFT;
-        const int bin = (b_bin * CHANNEL_SIZE + g_bin) * CHANNEL_SIZE + r_bin;
-        ++hist[bin];
+        int h = 0, s = 0, v = 0;
+        BgrToHsv(p[0], p[1], p[2], h, s, v);
+        (void)v;
+        const int hb = std::min(HSV_HUE_SIZE - 1, (h * HSV_HUE_SIZE) / 360);
+        const int sb = std::min(HSV_SAT_SIZE - 1, (s * HSV_SAT_SIZE) / 256);
+        ++hist[hb * HSV_SAT_SIZE + sb];
         p += 3;
     }
 }
-/*
-double CompareGrayStac(const GrayImage& img1,const GrayImage& img2){
-    if(img1.gray_data==nullptr||img2.gray_data==nullptr)return 0.0;
-    if(img1.total_pixel<=0||img2.total_pixel<=0)return 0.0;
-    double score=0;
-    int hist1[256],hist2[256];
-    GrayStatcFuc(img1,hist1);
-    GrayStatcFuc(img2,hist2);
-    for(int i=0;i<256;i++){
-        double p1=hist1[i]/static_cast<double>(img1.total_pixel);
-        double p2=hist2[i]/static_cast<double>(img2.total_pixel);
-
-        score+=p1>p2?p2:p1;
-    }
-    //if(score>1)score=1;
-    return score;
-}//灰度颜色统计比较
-
-//作用不大
-
-*/
 
 double CompareColorStac(const ColorImage& src_1,const ColorImage& src_2){
     if(src_1.BGR_data==nullptr||src_2.BGR_data==nullptr)return 0.0;
     if(src_1.total_pixel<=0||src_2.total_pixel<=0)return 0.0;
-    double score=0;
-   long int hist1[RGB_SIZE],hist2[RGB_SIZE];
-    ColorStac(src_1,hist1);
-    ColorStac(src_2,hist2);
-    for(int i=0;i<RGB_SIZE;i++){
-        double p1=hist1[i]/static_cast<double>(src_1.total_pixel);
-        double p2=hist2[i]/static_cast<double>(src_2.total_pixel);
-
-        score+=sqrt(p1*p2);
+    long int hist1[HSV_SIZE],hist2[HSV_SIZE];
+    ColorStac(src_1, hist1);
+    ColorStac(src_2, hist2);
+    double score = 0.0;
+    for (int i = 0; i < HSV_SIZE; ++i){
+        const double p1 = hist1[i] / static_cast<double>(src_1.total_pixel);
+        const double p2 = hist2[i] / static_cast<double>(src_2.total_pixel);
+        score += std::sqrt(p1 * p2);
     }
+    if (score < 0.0) score = 0.0;
+    if (score > 1.0) score = 1.0;
     return score;
 }
 

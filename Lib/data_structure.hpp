@@ -5,6 +5,11 @@
 #define RGB_SIZE 16*16*16
 #define CHANNEL_SIZE 16
 
+// HSV 颜色直方图：H 32 桶、S 16 桶；V 不参与 BC，用于降低光照/曝光敏感性。
+#define HSV_HUE_SIZE 32
+#define HSV_SAT_SIZE 16
+#define HSV_SIZE (HSV_HUE_SIZE * HSV_SAT_SIZE)
+
 //modes
 #define Bhattacharyya
 
